@@ -110,10 +110,10 @@ ${details ? `<table role="presentation" width="100%" cellspacing="0" cellpadding
 ${action}
 <p style="margin:28px 0 0;color:#d7dbe2;font-size:18px;line-height:1.9">مع أطيب التحيات،<br><strong style="color:#fff">فريق Study Birds</strong></p>
 </td></tr>
-<tr><td align="center" style="padding:26px 20px 30px;border-top:1px solid #393c42;background:#202226">
-<div style="display:inline-block;padding:10px 18px;background:#fff;border-radius:4px"><img src="${escapeHtml(logoImage)}" width="190" alt="Study Birds — Your Future. Our Guidance. Worldwide." style="display:block;width:190px;max-width:100%;height:auto;border:0"></div>
-<p style="margin:18px 0 8px"><a href="${site}" style="color:#f5f5f5;font-size:17px;text-decoration:none">${escapeHtml(new URL(site).hostname)}</a></p>
-<p style="margin:0;color:#969ca7;font-size:14px">Your Future. Our Guidance. Worldwide.</p>
+<tr><td align="center" style="padding:24px 20px 28px;border-top:1px solid #dce3ed;background:#f5f7fa">
+<img src="${escapeHtml(logoImage)}" width="210" alt="Study Birds — Your Future. Our Guidance. Worldwide." style="display:block;width:210px;max-width:100%;height:auto;border:0;margin:0 auto">
+<p style="margin:16px 0 8px"><a href="${site}" style="color:#092b60;font-size:17px;text-decoration:none">${escapeHtml(new URL(site).hostname)}</a></p>
+<p style="margin:0;color:#667085;font-size:14px">Your Future. Our Guidance. Worldwide.</p>
 </td></tr></table></td></tr></table></body></html>`;
 }
 

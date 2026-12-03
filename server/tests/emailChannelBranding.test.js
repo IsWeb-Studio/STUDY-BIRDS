@@ -23,6 +23,9 @@ test('web transactional emails use Study Birds artwork while the default app ema
   assert.match(web, /Study Birds/);
   assert.doesNotMatch(web, /COVEY/);
   assert.match(web, /background:#202226/);
+  assert.match(web, /<img src="[^"]*email-assets\/web\/logo\.png\?v=20261203" width="210"/);
+  assert.match(web, /border-top:1px solid #dce3ed;background:#f5f7fa/);
+  assert.doesNotMatch(web, /background:#fff;border-radius:4px/);
   assert.match(app, /email-assets\/header\.png/);
   assert.doesNotMatch(app, /email-assets\/web\//);
   assert.match(app, /COVEY/);
@@ -32,6 +35,7 @@ test('the deployed web email header and logo are valid PNG assets', () => {
   for (const filename of ['header.png', 'logo.png']) {
     const asset = fs.readFileSync(path.join(__dirname, '../assets/email/web', filename));
     assert.deepEqual([...asset.subarray(0, 8)], [137, 80, 78, 71, 13, 10, 26, 10]);
+    if (filename === 'logo.png') assert.equal(asset[25], 6, 'logo.png must be an RGBA PNG');
     assert.ok(asset.length > 10000);
   }
 });
