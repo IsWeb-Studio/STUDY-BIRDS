@@ -47,6 +47,7 @@ const Credit = mongoose.model('MobileCredit', new mongoose.Schema({
 const emailCodeSchema = new mongoose.Schema({
   user: { ...id('User'), required: true }, email: { type: String, required: true },
   purpose: { type: String, enum: ['verify', 'reset', 'login', 'security', 'delete-account', 'email-change', 'emaillogin'], required: true },
+  client: { type: String, enum: ['mobile', 'web'], default: 'mobile' },
   digest: String, attempts: { type: Number, default: 0 }, expiresAt: { type: Date, expires: 0 },
 }, { timestamps: true });
 emailCodeSchema.index({ user: 1, purpose: 1 }, { unique: true });
