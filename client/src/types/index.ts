@@ -87,8 +87,6 @@ export interface ParentChildOverview {
 
 export interface Country extends ArticleContent {
   _id: string;
-  __v?: number;
-  expectedVersion?: number;
   name: string;
   nameAr?: string;
   slug: string;
@@ -184,8 +182,6 @@ export interface EventRegistration {
 
 export interface StudyField {
   _id: string;
-  __v?: number;
-  expectedVersion?: number;
   name: string;
   slug?: string;
   titleColor?: string;
@@ -198,8 +194,6 @@ export interface StudyField {
 
 export interface University extends ArticleContent {
   _id: string;
-  __v?: number;
-  expectedVersion?: number;
   name: string;
   nameEn?: string;
   slug: string;
@@ -238,8 +232,6 @@ export interface FavoriteItem {
 export interface Program extends ArticleContent {
   requiredDocumentTypes?: string[];
   _id: string;
-  __v?: number;
-  expectedVersion?: number;
   title: string;
   titleEn?: string;
   slug: string;
@@ -326,9 +318,6 @@ export interface ApplicationCard {
 
 export interface Application {
   _id: string;
-  agentReferralCode?: string;
-  referringAgent?: string;
-  referringAgentName?: string;
   card?: ApplicationCard;
   status: string;
   // NEW — already present in the API response; added here so the
@@ -460,7 +449,6 @@ export interface PayoutRequestItem {
 }
 
 export interface ReferralSummary {
-  registrations?: {id:string;name:string;createdAt:string}[];
   referralCode: string;
   referralLink: string;
   summary: {
@@ -511,8 +499,6 @@ export interface VerificationOverview {
 }
 
 export interface SupportTicketReply {
-  displayName?: string;
-  source?: "website" | "crm";
   audioPath?: string;
   audioDuration?: number;
   _id?: string;
@@ -523,7 +509,6 @@ export interface SupportTicketReply {
 }
 
 export interface SupportTicketItem {
-  assignedTo?: Pick<User, "_id" | "name" | "email">;
   _id: string;
   subject: string;
   message: string;

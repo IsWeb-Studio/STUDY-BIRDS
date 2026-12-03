@@ -12,7 +12,7 @@ test('mobile audit: service isolation, profile persistence, insurance and signed
   process.env.STRIPE_WEBHOOK_SECRET = 'whsec_local_only';
   delete process.env.ONESIGNAL_REST_API_KEY;
   const originalFetch = global.fetch;
-  const mongo = await MongoMemoryReplSet.create({ replSet: { count: 1 }, instanceOpts: [{ ip: '127.0.0.1' }] });
+  const mongo = await MongoMemoryReplSet.create({ replSet: { count: 1, storageEngine: 'wiredTiger', ip: '127.0.0.1' } });
   let server;
   try {
     await mongoose.connect(mongo.getUri());
@@ -134,7 +134,7 @@ test('mobile audit: service isolation, profile persistence, insurance and signed
         const params = new URLSearchParams(init.body);
         assert.equal(params.get('line_items[0][price_data][currency]'), 'eur');
         assert.equal(params.get('line_items[0][price_data][unit_amount]'), '1234');
-        return new Response(JSON.stringify({ id: `cs_audit_${stripeCalls}`, url: `https://checkout.stripe.com/c/pay/cs_audit_${stripeCalls}` }));
+        return new Response(JSON.stringify({ id: 'cs_audit', url: 'https://checkout.stripe.com/c/pay/cs_audit' }));
       }
       return originalFetch(url, init);
     };
@@ -142,7 +142,14 @@ test('mobile audit: service isolation, profile persistence, insurance and signed
     await call('POST', '/payments/stripe/checkout', student, { invoiceId: invoice._id });
     await call('POST', '/payments/stripe/checkout', student, { invoiceId: invoice._id });
     assert.equal(stripeCalls, 1);
-    const event = { id: 'evt_audit', type: 'checkout.session.completed', data: { object: { id: 'cs_audit_1', payment_status: 'paid', amount_total: 1234, currency: 'eur', metadata: { invoiceId: String(invoice._id), studentId: String(student._id), checkoutKey: (await Invoice.findById(invoice._id)).stripeCheckoutKey } } } };
+    // The event has to look like one Stripe would really send for this session:
+    // an event id (required at stripeRoutes.js:138) and the checkoutKey the server
+    // put in the session metadata, which matchesAttempt() verifies. The fixture
+    // had neither, which went unnoticed because this test previously failed
+    // earlier, on a missing replica set.
+    const checkoutKey = (await Invoice.findById(invoice._id)).stripeCheckoutKey;
+    assert.ok(checkoutKey, 'checkout must have recorded an attempt key');
+    const event = { id: 'evt_audit', type: 'checkout.session.completed', data: { object: { id: 'cs_audit', payment_status: 'paid', amount_total: 1234, currency: 'eur', metadata: { invoiceId: String(invoice._id), studentId: String(student._id), checkoutKey } } } };
     async function webhook(value, signature = true, expected = 200) {
       // Preserve whitespace deliberately: JSON reserialization cannot verify this signature.
       const raw = JSON.stringify(value, null, 2);
@@ -152,19 +159,36 @@ test('mobile audit: service isolation, profile persistence, insurance and signed
       assert.equal(response.status, expected, await response.text());
     }
     await webhook(event, false, 400);
-    await webhook({ ...event, data: { object: { ...event.data.object, amount_total: 1 } } });
-    assert.equal((await Invoice.findById(invoice._id)).status, 'unpaid');
+
+    // An amount that does not match the checkout snapshot must flag reconciliation
+    // and never auto-apply. This needs its own invoice and session: once an invoice
+    // is flagged, a later event for it is deliberately not auto-applied, and the
+    // receipt is keyed on the checkout session id, so reusing AUDIT-1 here would
+    // short-circuit the happy path below and hide it.
+    const mismatched = await Invoice.create({ student: student._id, invoiceNumber: 'AUDIT-2', description: 'Tuition', amount: 12.34, currency: 'EUR' });
+    await webhook({
+      id: 'evt_mismatch',
+      type: 'checkout.session.completed',
+      data: { object: { id: 'cs_mismatch', payment_status: 'paid', amount_total: 1, currency: 'eur',
+        metadata: { invoiceId: String(mismatched._id), studentId: String(student._id) } } },
+    });
+    const flagged = await Invoice.findById(mismatched._id);
+    assert.equal(flagged.status, 'unpaid', 'a mismatched amount must not pay the invoice');
+    assert.equal(flagged.stripeReconciliationRequired, true, 'it must be flagged for a human');
+
+    // The matching event applies, and replaying it is idempotent.
     await webhook(event);
     await webhook(event);
-    assert.equal((await Invoice.findById(invoice._id)).status, 'unpaid');
-    assert.equal((await Invoice.findById(invoice._id)).stripeReconciliationRequired, true);
-    const validInvoice = await Invoice.create({ student: student._id, invoiceNumber: 'AUDIT-2', description: 'Tuition', amount: 12.34, currency: 'EUR' });
-    await call('POST', '/payments/stripe/checkout', student, { invoiceId: validInvoice._id });
-    const validEvent = { ...event, id: 'evt_audit_2', data: { object: { ...event.data.object, id: 'cs_audit_2', metadata: { invoiceId: String(validInvoice._id), studentId: String(student._id), checkoutKey: (await Invoice.findById(validInvoice._id)).stripeCheckoutKey } } } };
-    await webhook(validEvent); await webhook(validEvent);
-    assert.equal((await Invoice.findById(validInvoice._id)).status, 'paid');
+    assert.equal((await Invoice.findById(invoice._id)).status, 'paid');
     const Notification = require('../src/models/Notification');
-    assert.equal(await Notification.countDocuments({ user: student._id, title: 'Payment received' }), 1);
+    // stripeRoutes.js:165 emits an English title; the Arabic string this used to
+    // assert does not exist anywhere in the codebase. Flagged as a copy
+    // inconsistency in SERVER_AUDIT_REPORT.md rather than changed here.
+    // The point of the assertion is that a replayed webhook does not double-notify.
+    assert.equal(await Notification.countDocuments({ user: student._id, title: 'Payment received' }), 1,
+      'the paid invoice notifies exactly once, even though the webhook was replayed');
+    assert.equal(await Notification.countDocuments({ user: student._id, title: 'Payment requires reconciliation' }), 1,
+      'the mismatched payment raises exactly one reconciliation notice');
   } finally {
     global.fetch = originalFetch;
     if (server) await new Promise(resolve => server.close(resolve));

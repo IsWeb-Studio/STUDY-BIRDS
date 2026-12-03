@@ -18,7 +18,7 @@ const asyncHandler = require("../utils/asyncHandler");
 const mongoose = require("mongoose");
 const { buildPaginationMeta, parsePagination } = require("../utils/queryUtils");
 const { timedOperation } = require("../utils/perf");
-const { isMailerConfigured, sendContactEmail } = require("../utils/mailer");
+const { getEmailClient, isMailerConfigured, sendContactEmail } = require("../utils/mailer");
 const { cloudinary, ensureCloudinaryConfigured } = require("../config/cloudinary");
 const {
   attachResolvedSeo,
@@ -318,6 +318,7 @@ const createEventRegistration = asyncHandler(async (req, res) => {
 });
 
 const createContactMessage = asyncHandler(async (req, res) => {
+  const emailClient = getEmailClient(req);
   const name = String(req.body.name || "").trim();
   const email = String(req.body.email || "").trim().toLowerCase();
   const subject = String(req.body.subject || "").trim();
@@ -342,7 +343,7 @@ const createContactMessage = asyncHandler(async (req, res) => {
     throw new Error("CONTACT_FORM_TO is not configured");
   }
 
-  if (!isMailerConfigured()) {
+  if (!isMailerConfigured(emailClient)) {
     res.status(500);
     throw new Error("SMTP settings are not configured on the server");
   }
@@ -378,9 +379,10 @@ const createContactMessage = asyncHandler(async (req, res) => {
       sendContactEmail({
         to: process.env.CONTACT_FORM_TO,
         replyTo: email,
-        subject: `[COVEY] ${subject || name}`,
+        subject: `[${emailClient === 'web' ? 'Study Birds' : 'COVEY'}] ${subject || name}`,
         text: textBody,
         html: htmlBody,
+        client: emailClient,
       })
     );
   } catch (error) {
@@ -540,7 +542,7 @@ const getRobotsTxt = asyncHandler(async (req, res) => {
 const getNotifications = asyncHandler(async (req, res) => {
   const notifications = await timedOperation("Notification.userList", () =>
     Notification.find({ user: req.user._id })
-      .select("title message type link isRead createdAt")
+      .select("title message type isRead createdAt link")
       .sort({ createdAt: -1 })
       .limit(30)
       .lean()

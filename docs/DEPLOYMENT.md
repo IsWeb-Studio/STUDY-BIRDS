@@ -67,6 +67,14 @@ Environment variables to provide:
   Optional comma-separated allowed origins if you use multiple frontend URLs.
 - `SITE_URL`
   Canonical public site URL used for SEO tags, sitemap, and robots output.
+- `APP_EMAIL_FROM=coveyglobal@gmail.com`
+  Visible sender address and Covey email template for requests marked `mobile`.
+- `WEB_EMAIL_FROM=studybirdsegypt@gmail.com`
+  Visible sender address and Study Birds email template for requests marked `web`.
+- `APP_SENDER_NAME=COVEY` and `WEB_SENDER_NAME=Study Birds`
+  Optional From display names; defaults keep the two identities separate.
+- `BREVO_API_KEY` or `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, and `SMTP_PASS`
+  Configure delivery. Both sender addresses must be verified in Brevo or authorized by the SMTP relay. Do not commit provider credentials.
 - `GOOGLE_CLIENT_ID`
   Optional if you use Google sign-in.
 - `UPLOAD_DIR`
@@ -83,7 +91,9 @@ Environment variables to provide:
 5. Copy the public Render frontend URL into `CLIENT_URL` on the web service.
 6. If you use more than one frontend hostname, add them to `CLIENT_URLS`.
 7. If Google sign-in is enabled, add both Render URLs to your Google OAuth allowed origins.
-8. Redeploy both services after setting the final env vars.
+8. Keep both `APP_EMAIL_FROM` and `WEB_EMAIL_FROM` set on the API service. The web client sends `X-Study-Birds-Client: web` and Flutter sends `mobile`; the API selects the matching From identity and HTML template for verification, login, reset, security, and transactional emails.
+9. The Study Birds transactional banner and logo are served from `server/assets/email/web/` at `/email-assets/web/`. The Covey assets at `/email-assets/` remain the mobile template.
+10. Redeploy both services after setting the final env vars.
 
 ## Example Production Values
 

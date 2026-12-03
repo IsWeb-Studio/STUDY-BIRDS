@@ -1,6 +1,7 @@
 const { sendCode, consume } = require('../utils/mobileEmailCodes');
+const { getEmailClient } = require('../utils/mailer');
 const { passwordError } = require('../utils/passwordPolicy');
-const { randomBytes, createHash } = require('node:crypto');
+const { randomBytes, createHash, randomUUID } = require('node:crypto');
 const User = require("../models/User");
 const StudentProfile = require("../models/StudentProfile");
 const { OAuth2Client } = require("google-auth-library");
@@ -27,6 +28,7 @@ const serializeUser = (user) => ({
   permissions: user.permissions || [],
   linkedUniversity: user.linkedUniversity || null,
 });
+
 
 const ensureStudentProfile = async (userId) => {
   const existingProfile = await StudentProfile.findOne({ user: userId });
@@ -72,11 +74,11 @@ const register = asyncHandler(async (req, res) => {
   });
 
   if (role === "student") await ensureStudentProfile(user._id);
-  if (role === 'student' && typeof req.body.referralCode === "string" && req.body.referralCode.trim()) {
+  if (typeof req.body.referralCode === "string" && req.body.referralCode.trim()) {
     await recordReferralSignup(user._id, req.body.referralCode).catch((error) => console.error("Referral signup failed", error.message));
   }
 
-  const tokens = await issueTokenPair(user);
+  const tokens = await issueTokenPair(user, {}, req);
   res.status(201).json({ ...tokens, user: serializeUser(user) });
 });
 
@@ -105,7 +107,7 @@ const login = asyncHandler(async (req, res) => {
 
   if (user.twoFactorEnabled) {
     if (!req.body.twoFactorCode) {
-      await sendCode(user, 'login', res);
+      await sendCode(user, 'login', res, getEmailClient(req));
       return res.status(428).json({ message: 'أدخل رمز التحقق المرسل إلى بريدك.', requiresTwoFactor: true });
     }
     await consume(user, 'login', req.body.twoFactorCode, res);
@@ -114,7 +116,7 @@ const login = asyncHandler(async (req, res) => {
   user.lastLoginAt = new Date();
   await user.save();
 
-  const tokens = await issueTokenPair(user);
+  const tokens = await issueTokenPair(user, {}, req);
   res.json({ ...tokens, user: serializeUser(user) });
 });
 
@@ -150,49 +152,107 @@ const googleLogin = asyncHandler(async (req, res) => {
   }
 
   const normalizedEmail = payload.email.toLowerCase().trim();
-  let user = await User.findOne({
-    $or: [{ googleId: payload.sub }, { email: normalizedEmail }],
-  });
-  const newGoogleAccount = !user;
+  // Resolve by googleId first. Matching on email alone would adopt whatever
+  // account happens to hold the address, which is the pre-hijacking hole: anyone
+  // could register victim@gmail.com with a password of their choosing and wait
+  // for the real owner to arrive via Google. Email is only considered below,
+  // under explicit rules. See SERVER_AUDIT_REPORT.md (C-2).
+  let user = await User.findOne({ googleId: payload.sub });
+  let createdNow = false;
 
   if (!user) {
-    user = await User.create({
-      name: payload.name || normalizedEmail.split("@")[0],
-      email: normalizedEmail,
-      googleId: payload.sub,
-      authProvider: "google",
-      emailVerified: false,
-      avatar: payload.picture,
-      role: "student",
-    });
+    const claimed = await User.findOne({ email: normalizedEmail });
 
-    await ensureStudentProfile(user._id);
-  } else {
-    if (!user.isActive) {
+    if (!claimed) {
+      createdNow = true;
+      user = await User.create({
+        name: payload.name || normalizedEmail.split("@")[0],
+        email: normalizedEmail,
+        googleId: payload.sub,
+        authProvider: "google",
+        emailVerified: false,
+        avatar: payload.picture,
+        role: "student",
+      });
+
+      await ensureStudentProfile(user._id);
+    } else if (!claimed.isActive) {
       res.status(403);
       throw new Error("This account has been deactivated by an administrator");
-    }
+    } else if (claimed.emailVerified) {
+      // The account already proved it owns this address, and Google just proved
+      // the same. Linking is safe: both sides attest to the same mailbox.
+      user = claimed;
+      user.googleId = user.googleId || payload.sub;
+    } else if (["admin", "employee"].includes(claimed.role)) {
+      // Never let a mailbox alone take over a privileged account — a staff
+      // account must be linked deliberately by an administrator.
+      res.status(409);
+      throw new Error("هذا البريد مرتبط بحساب موظف. تواصل مع الإدارة لربط الحساب بـ Google.");
+    } else {
+      // Takeover: Google verified this mailbox, the existing account never did.
+      // The real owner of the address gets the account, and any credential the
+      // squatter planted is destroyed — password cleared, refresh token dropped,
+      // every outstanding session invalidated via tokenVersion.
+      user = await User.findOneAndUpdate(
+        { _id: claimed._id, emailVerified: { $ne: true } },
+        {
+          $set: { googleId: payload.sub, emailVerified: true, authProvider: "google", passwordChangedAt: new Date() },
+          $unset: { password: 1, refreshTokenHash: 1, refreshTokenExpiry: 1 },
+          $inc: { tokenVersion: 1 },
+        },
+        { new: true },
+      );
 
-    user.googleId = user.googleId || payload.sub;
+      if (!user) {
+        // The account verified itself between our read and this write.
+        res.status(409);
+        throw new Error("تم تأكيد هذا البريد للتو. سجّل الدخول بكلمة المرور ثم اربط Google من الإعدادات.");
+      }
 
-    if (!user.avatar && payload.picture) {
-      user.avatar = payload.picture;
+      const { Session } = require("../models/MobileWorkspace");
+      await Session.updateMany({ user: user._id, revoked: false }, { $set: { revoked: true } });
     }
+  }
 
-    if (!user.authProvider) {
-      user.authProvider = user.password ? "local" : "google";
-    }
+  if (!user.isActive) {
+    res.status(403);
+    throw new Error("This account has been deactivated by an administrator");
+  }
+
+  if (!user.avatar && payload.picture) {
+    user.avatar = payload.picture;
+  }
+
+  if (!user.authProvider) {
+    user.authProvider = user.password ? "local" : "google";
+  }
+
+  // Returning Google users are implicitly verified — Google itself confirmed
+  // email_verified. Auto-set so they are never asked for a code again. A brand
+  // new account stays unverified so the one-time email code below still runs.
+  if (!createdNow && !user.emailVerified) {
+    user.emailVerified = true;
   }
 
   // Persist Google linkage before any challenge check.
   await user.save();
 
-  // First-time setup is password, then the authenticated email-verification
-  // flow. Google identity alone does not set our emailVerified flag.
-  if (user.twoFactorEnabled) {
+  if (!user.emailVerified) {
+    // NEW user: one-time email verification before they can set a password.
+    if (!emailCode) {
+      await sendCode(user, 'login', res, getEmailClient(req));
+      return res.status(428).json({
+        message: 'أدخل رمز التأكيد المرسل إلى بريد حسابك في Google.',
+        requiresEmailVerification: true,
+      });
+    }
+    await consume(user, 'login', emailCode, res);
+    user.emailVerified = true;
+  } else if (user.twoFactorEnabled) {
     // RETURNING user with 2FA: require code on every login.
     if (!emailCode) {
-      await sendCode(user, 'login', res);
+      await sendCode(user, 'login', res, getEmailClient(req));
       return res.status(428).json({
         message: 'أدخل رمز التحقق المرسل إلى بريدك.',
         requiresTwoFactor: true,
@@ -207,10 +267,7 @@ const googleLogin = asyncHandler(async (req, res) => {
     await ensureStudentProfile(user._id);
   }
 
-  const tokens = await issueTokenPair(user, { googlePasswordVerifiedAt: Date.now() });
-  if (newGoogleAccount && user.role==='student' && typeof req.body.referralCode==='string') {
-    await recordReferralSignup(user._id,req.body.referralCode).catch(error=>console.error('Referral signup failed',error.message));
-  }
+  const tokens = await issueTokenPair(user, { googlePasswordVerifiedAt: Date.now() }, req);
   res.json({ ...tokens, user: serializeUser(user) });
 });
 
@@ -281,7 +338,7 @@ const changePassword = asyncHandler(async (req, res) => {
     verifiedAt <= Date.now() && Date.now() - verifiedAt < 10 * 60 * 1000;
   if (req.body.passwordSetup === true && !googleVerified) {
     res.status(400);
-    throw new Error('انتهت جلسة إعداد كلمة المرور. أعد الدخول بحساب Google، ثم أنشئ كلمة المرور ووثّق بريدك.');
+    throw new Error('انتهى تأكيد حساب Google أو لم يصل إلى السيرفر. أعد الدخول بجوجل وأكد الكود، ثم احفظ كلمة المرور.');
   }
   if (user.password && !currentPassword && !googleVerified) {
     res.status(400);
@@ -293,7 +350,6 @@ const changePassword = asyncHandler(async (req, res) => {
     throw new Error("Current password is incorrect");
   }
 
-  if (!user.password && user.authProvider === 'google') user.emailVerified = false;
   user.password = newPassword;
   user.passwordChangedAt = new Date();
   // Atomic increment: concurrent password changes must never reuse a version.
@@ -302,12 +358,23 @@ const changePassword = asyncHandler(async (req, res) => {
   user.refreshTokenExpiry = undefined;
   await user.save();
 
+  // A password change must end every device, not just this one. The tokenVersion
+  // bump above kills outstanding access tokens; refresh tokens now live on
+  // session rows, so they have to be revoked explicitly or another device could
+  // rotate itself a fresh token with the new version.
+  const { Session } = require('../models/MobileWorkspace');
+  await Session.updateMany({ user: user._id, revoked: false },
+    { $set: { revoked: true, revokedAt: new Date() }, $unset: { refreshHash: 1, refreshExpiresAt: 1 } });
+
   // Replace this client's credentials; every previously issued JWT is invalid.
-  const tokens = await issueTokenPair(user);
+  const tokens = await issueTokenPair(user, {}, req);
   res.json({ message: "Password updated successfully", ...tokens, user: serializeUser(user) });
 });
 
 const REFRESH_TTL_MS = 30 * 24 * 60 * 60 * 1000; // 30 days
+// A refresh token replayed within this window of its rotation is treated as a
+// client race (refused, not revoked); beyond it, as a leak (lineage revoked).
+const REFRESH_RACE_GRACE_MS = 30 * 1000;
 
 function makeRefreshToken() {
   return randomBytes(32).toString('hex');
@@ -317,23 +384,62 @@ function hashToken(token) {
   return createHash('sha256').update(token).digest('hex');
 }
 
-async function issueTokenPair(user, claims = {}) {
+const DEVICE_ID_PATTERN = /^[A-Za-z0-9._:-]{8,100}$/;
+
+const accessDigest = (token) => createHash('sha256').update(token).digest('hex');
+const deviceLabel = (req) => String(req?.headers?.['user-agent'] || 'COVEY client').slice(0, 200);
+
+// Clients may pin a stable device so re-login replaces that device's session
+// instead of accumulating rows. The mobile app does not send one yet, so a
+// per-login UUID is the fallback.
+function requestedDeviceId(req) {
+  const raw = req?.headers?.['x-study-birds-device'] ?? req?.body?.deviceId;
+  return typeof raw === 'string' && DEVICE_ID_PATTERN.test(raw) ? raw : null;
+}
+
+// Writes the per-device credential. The refresh token lives on the session, never
+// on User, so revoking one device cannot be undone by calling /auth/refresh.
+async function recordSession(user, token, refresh, req, deviceId = null) {
+  const { Session } = require('../models/MobileWorkspace');
+  const expiresAt = new Date(Date.now() + REFRESH_TTL_MS);
+  await Session.findOneAndUpdate(
+    { user: user._id, deviceId: deviceId || requestedDeviceId(req) || randomUUID() },
+    {
+      $set: {
+        digest: accessDigest(token),
+        refreshHash: hashToken(refresh),
+        refreshExpiresAt: expiresAt,
+        device: deviceLabel(req),
+        lastSeen: new Date(),
+        revoked: false,
+        expiresAt,
+      },
+      $unset: { revokedAt: 1 },
+      $setOnInsert: { usedRefreshHashes: [] },
+    },
+    { upsert: true, new: true },
+  );
+}
+
+async function issueTokenPair(user, claims = {}, req = null) {
   const refresh = makeRefreshToken();
   // Do not resurrect credentials after concurrent logout/password revocation.
   const version = user.tokenVersion || 0;
   const account = await User.findOneAndUpdate({
     _id: user._id, isActive: true,
     $or: [{ tokenVersion: version }, ...(version === 0 ? [{ tokenVersion: { $exists: false } }] : [])],
-  }, { $set: {
-    refreshTokenHash: hashToken(refresh),
-    refreshTokenExpiry: new Date(Date.now() + REFRESH_TTL_MS),
-  } }, { new: true });
+  }, {
+    // Drain the single-slot legacy credential; sessions own refresh now.
+    $unset: { refreshTokenHash: 1, refreshTokenExpiry: 1 },
+  }, { new: true });
   if (!account) {
     const error = new Error('Session changed. Please sign in again.');
     error.statusCode = 401;
     throw error;
   }
-  return { token: generateToken(account._id, account.tokenVersion, claims), refreshToken: refresh };
+  const token = generateToken(account._id, account.tokenVersion, claims);
+  await recordSession(account, token, refresh, req);
+  return { token, refreshToken: refresh };
 }
 
 const refresh = asyncHandler(async (req, res) => {
@@ -342,47 +448,121 @@ const refresh = asyncHandler(async (req, res) => {
     res.status(400);
     throw new Error('Invalid refresh token');
   }
+  const { Session } = require('../models/MobileWorkspace');
+  const presented = hashToken(raw.trim());
+  const now = new Date();
+
+  // Reuse detection: this token was already rotated away. Two very different
+  // things look identical here — a client that fired two refreshes at once and
+  // lost the race, and an attacker replaying a token they stole. Both are refused,
+  // but only the second revokes, and only the lineage it belongs to (that one
+  // device's chain). Revoking the whole account would let a single stale token
+  // sign the user out everywhere on demand; revoking on a race would make the
+  // app log itself out whenever two requests overlap.
+  const lineage = await Session.findOne({ usedRefreshHashes: presented })
+    .select('_id revoked lastRotatedAt').lean();
+  if (lineage) {
+    const raced = lineage.lastRotatedAt && now - new Date(lineage.lastRotatedAt) < REFRESH_RACE_GRACE_MS;
+    if (!lineage.revoked && !raced) {
+      await Session.updateOne({ _id: lineage._id },
+        { $set: { revoked: true, revokedAt: now }, $unset: { refreshHash: 1, refreshExpiresAt: 1 } });
+    }
+    res.status(401);
+    throw new Error('Invalid or expired refresh token');
+  }
+
   const nextRefresh = makeRefreshToken();
-  // Compare-and-swap consumes the old token exactly once, even concurrently.
-  const user = await User.findOneAndUpdate({
-    refreshTokenHash: hashToken(raw.trim()),
-    refreshTokenExpiry: { $gt: new Date() },
-    isActive: true,
-  }, { $set: {
-    refreshTokenHash: hashToken(nextRefresh),
-    refreshTokenExpiry: new Date(Date.now() + REFRESH_TTL_MS),
-  } }, { new: true });
+  const expiresAt = new Date(Date.now() + REFRESH_TTL_MS);
+  // Compare-and-swap consumes the old token exactly once, even concurrently, and
+  // `revoked: false` is what makes per-device sign-out stick.
+  const session = await Session.findOneAndUpdate({
+    refreshHash: presented, refreshExpiresAt: { $gt: now }, revoked: false,
+  }, {
+    $set: { refreshHash: hashToken(nextRefresh), refreshExpiresAt: expiresAt, expiresAt, lastSeen: now, lastRotatedAt: now },
+    $push: { usedRefreshHashes: { $each: [presented], $slice: -10 } },
+  }, { new: true });
+
+  let user;
+  if (session) {
+    user = await User.findOne({ _id: session.user, isActive: true });
+  } else {
+    // Backward compatibility: a refresh token issued before per-device sessions
+    // existed still works once, and is migrated onto a session row below.
+    user = await User.findOneAndUpdate({
+      refreshTokenHash: presented,
+      refreshTokenExpiry: { $gt: now },
+      isActive: true,
+    }, { $unset: { refreshTokenHash: 1, refreshTokenExpiry: 1 } }, { new: true });
+  }
   if (!user) {
     res.status(401);
     throw new Error('Invalid or expired refresh token');
   }
-  res.json({
-    token: generateToken(user._id, user.tokenVersion),
-    refreshToken: nextRefresh,
-    user: serializeUser(user),
-  });
+
+  const token = generateToken(user._id, user.tokenVersion);
+  if (session) {
+    await Session.updateOne({ _id: session._id }, { $set: { digest: accessDigest(token) } });
+  } else {
+    await recordSession(user, token, nextRefresh, req);
+  }
+
+  res.json({ token, refreshToken: nextRefresh, user: serializeUser(user) });
 });
 
 const logout = asyncHandler(async (req, res) => {
+  const { Session } = require('../models/MobileWorkspace');
   const raw = req.body.refreshToken;
-  // Web clients authenticate with protect; offline mobile revocations may carry
-  // only a refresh token. Scope the update to the supplied credential's owner.
-  let filter;
+  const hasRefresh = typeof raw === 'string' && /^[a-f0-9]{64}$/.test(raw.trim());
+  const presented = hasRefresh ? hashToken(raw.trim()) : null;
+  const now = new Date();
+  // Revoking the presenting device only. Signing out of the website used to bump
+  // tokenVersion and 401 the phone app too; a global sign-out is now opt-in.
+  const endDevice = { $set: { revoked: true, revokedAt: now }, $unset: { refreshHash: 1, refreshExpiresAt: 1 } };
+
   if (req.user) {
-    const version = req.user.tokenVersion || 0;
-    filter = { _id: req.user._id,
-      $or: [{ tokenVersion: version }, ...(version === 0 ? [{ tokenVersion: { $exists: false } }] : [])] };
-  } else if (typeof raw === 'string' && /^[a-f0-9]{64}$/.test(raw.trim())) {
-    filter = { refreshTokenHash: hashToken(raw.trim()), refreshTokenExpiry: { $gt: new Date() } };
-  } else {
+    if (req.body.allDevices === true) {
+      await User.updateOne({ _id: req.user._id }, {
+        $inc: { tokenVersion: 1 },
+        $unset: { refreshTokenHash: 1, refreshTokenExpiry: 1 },
+      });
+      await Session.updateMany({ user: req.user._id, revoked: false }, endDevice);
+      return res.json({ ok: true, allDevices: true });
+    }
+
+    const digest = accessDigest(String(req.headers.authorization || '').slice(7));
+    const ended = await Session.findOneAndUpdate(
+      { user: req.user._id, revoked: false, ...(presented ? { refreshHash: presented } : { digest }) },
+      endDevice,
+    );
+    if (!ended) {
+      // A token minted before sessions existed, or a browser token re-signed by
+      // webSession: record the revocation so protect rejects it from now on.
+      await Session.updateOne({ digest }, {
+        $set: { user: req.user._id, revoked: true, revokedAt: now, device: deviceLabel(req),
+          expiresAt: new Date(Date.now() + REFRESH_TTL_MS) },
+      }, { upsert: true });
+      await User.updateOne({ _id: req.user._id }, { $unset: { refreshTokenHash: 1, refreshTokenExpiry: 1 } });
+    }
+    return res.json({ ok: true });
+  }
+
+  // Offline mobile revocation carrying only a refresh token.
+  if (!hasRefresh) {
     res.status(401);
     throw new Error('A valid session is required');
   }
-  const result = await User.updateOne(filter, {
-    $inc: { tokenVersion: 1 },
-    $unset: { refreshTokenHash: 1, refreshTokenExpiry: 1 },
-  });
-  if (!result.matchedCount) {
+  // Idempotent: a device that is already signed out, or whose token was rotated
+  // away, is not an error — there is simply nothing left to end.
+  if (await Session.findOneAndUpdate(
+    { $or: [{ refreshHash: presented }, { usedRefreshHashes: presented }] }, endDevice,
+  )) {
+    return res.json({ ok: true });
+  }
+  const legacy = await User.updateOne(
+    { refreshTokenHash: presented, refreshTokenExpiry: { $gt: now } },
+    { $unset: { refreshTokenHash: 1, refreshTokenExpiry: 1 } },
+  );
+  if (!legacy.matchedCount) {
     res.status(401);
     throw new Error('Invalid or expired session');
   }
@@ -434,25 +614,25 @@ const verifyOtp = asyncHandler(async (req, res) => {
   user.verifiedPhone = phone;
   user.lastLoginAt = new Date();
   await user.save();
-  const tokens = await issueTokenPair(user);
+  const tokens = await issueTokenPair(user, {}, req);
   res.json({ ...tokens, user: serializeUser(user) });
 });
 
 // Email OTP login — step 1: send code via Brevo
 const requestEmailOtp = asyncHandler(async (req, res) => {
   const { isMailerConfigured } = require('../utils/mailer');
-  if (!isMailerConfigured()) { res.status(503); throw new Error('إرسال البريد غير مهيأ على السيرفر'); }
+  const emailClient = getEmailClient(req);
+  if (!isMailerConfigured(emailClient)) { res.status(503); throw new Error('إرسال البريد غير مهيأ على السيرفر'); }
   const email = String(req.body.email || '').toLowerCase().trim();
   if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     res.status(400); throw new Error('أدخل بريدًا إلكترونيًا صحيحًا');
   }
   const user = await User.findOne({ email, isActive: true });
-  // Email OTP is an explicit alternate sign-in method for previously verified
-  // accounts. It must never bootstrap verification or register a new account.
-  if (!user?.emailVerified) return res.status(403).json({
-    message: 'الدخول برمز البريد متاح فقط لحساب فعّال وبريد موثّق مسبقًا. سجّل الدخول بالطريقة الأساسية وأكمل توثيق البريد أولًا.',
+  if (user?.twoFactorEnabled) return res.status(403).json({
+    message: 'Use your password or identity provider and complete two-factor verification.',
+    requiresTwoFactor: true,
   });
-  await sendCode(user, 'emaillogin', res);
+  if (user) await sendCode(user, 'emaillogin', res, emailClient);
   res.json({ sent: true });
 });
 
@@ -464,21 +644,21 @@ const verifyEmailOtp = asyncHandler(async (req, res) => {
     res.status(400); throw new Error('بريد إلكتروني أو رمز غير صحيح');
   }
   const user = await User.findOne({ email, isActive: true });
-  // Recheck eligibility at redemption: verification/activation may have changed
-  // since the code was requested. The code remains single-use and short-lived.
-  if (!user?.emailVerified) return res.status(403).json({
-    message: 'الدخول برمز البريد متاح فقط لحساب فعّال وبريد موثّق مسبقًا. سجّل الدخول بالطريقة الأساسية وأكمل توثيق البريد أولًا.',
+  if (user?.twoFactorEnabled) return res.status(403).json({
+    message: 'Use your password or identity provider and complete two-factor verification.',
+    requiresTwoFactor: true,
   });
   await consume(user, 'emaillogin', code, res);
   if (user.role === 'student') await ensureStudentProfile(user._id);
+  user.emailVerified = true;
   user.lastLoginAt = new Date();
   await user.save();
-  const tokens = await issueTokenPair(user);
+  const tokens = await issueTokenPair(user, {}, req);
   res.json({ ...tokens, user: serializeUser(user) });
 });
 
 const deleteAccount = asyncHandler(async (req, res) => {
-  const { password, emailCode } = req.body;
+  const { password } = req.body;
 
   const user = await User.findById(req.user._id);
   if (!user) {
@@ -497,23 +677,16 @@ const deleteAccount = asyncHandler(async (req, res) => {
       throw new Error('كلمة المرور غير صحيحة');
     }
   } else {
-    await consume(user, 'delete-account', emailCode, res);
+    await consume(user, 'delete-account', req.body.emailCode, res);
   }
 
-  await require('../utils/accountDeletion').deleteAccountData(user);
-
-  res.json({ ok: true });
-});
-
-const requestAccountDeletion = asyncHandler(async (req, res) => {
-  const user = await User.findById(req.user._id);
-  if (!user) return res.sendStatus(404);
-  if (!user.password) await sendCode(user, 'delete-account', res);
-  res.json({ requiresPassword: Boolean(user.password), sent: !user.password });
+  // Remove associated data
+  await require('../utils/accountDeletion').enqueueDeletion(user, getEmailClient(req));
+  res.status(202).json({ ok: true, deletionPending: true });
 });
 
 const verifyAccountDeletion = asyncHandler(async (req, res) => {
-  await sendCode(req.user, 'delete-account', res);
+  await sendCode(req.user, 'delete-account', res, getEmailClient(req));
   res.json({ sent: true });
 });
 
@@ -525,7 +698,7 @@ const requestWebDeletion = asyncHandler(async (req, res) => {
     return res.status(400).json({ message: 'Enter a valid email address' });
   }
   const user = await User.findOne({ email, isActive: true });
-  if (user) await sendCode(user, 'delete-account', res);
+  if (user) await sendCode(user, 'delete-account', res, getEmailClient(req));
   res.json({ sent: true });
 });
 
@@ -533,12 +706,12 @@ const confirmWebDeletion = asyncHandler(async (req, res) => {
   const email = typeof req.body.email === 'string' ? req.body.email.trim().toLowerCase() : '';
   const user = await User.findOne({ email, isActive: true });
   await consume(user, 'delete-account', req.body.code, res);
-  await require('../utils/accountDeletion').enqueueDeletion(user);
+  await require('../utils/accountDeletion').enqueueDeletion(user, getEmailClient(req));
   res.status(202).json({ ok: true, deletionPending: true });
 });
 
 module.exports = {
-  verifyAccountDeletion, requestWebDeletion, confirmWebDeletion,
+  serializeUser,
   serializeUser,
   ensureStudentProfile,
   issueTokenPair,
@@ -554,5 +727,7 @@ module.exports = {
   refresh,
   logout,
   deleteAccount,
-  requestAccountDeletion,
+  verifyAccountDeletion,
+  requestWebDeletion,
+  confirmWebDeletion,
 };

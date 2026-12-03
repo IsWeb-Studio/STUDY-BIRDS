@@ -4,7 +4,7 @@ const crypto = require('node:crypto');
 const User = require('../models/User');
 const { Session, EmailCode } = require('../models/MobileWorkspace');
 const { protect } = require('../middleware/authMiddleware');
-const { isMailerConfigured, sendContactEmail } = require('../utils/mailer');
+const { getEmailClient, isMailerConfigured, sendContactEmail } = require('../utils/mailer');
 const run = require('../utils/asyncHandler');
 const router = express.Router();
 const digest = (value) => crypto.createHmac('sha256', process.env.JWT_SECRET || 'dev').update(value).digest('hex');
@@ -21,10 +21,11 @@ function throttle(req, res, next) {
 router.use(throttle);
 const { sendCode, consume } = require('../utils/mobileEmailCodes');
 router.post('/reset/request', run(async (req, res) => {
+  const emailClient = getEmailClient(req);
   const email = String(req.body.email || '').trim().toLowerCase();
-  if (!isMailerConfigured()) fail(res, 'إرسال البريد غير مهيأ على السيرفر.', 503);
+  if (!isMailerConfigured(emailClient)) fail(res, 'إرسال البريد غير مهيأ على السيرفر.', 503);
   const user = await User.findOne({ email, isActive: true });
-  if (user) await sendCode(user, 'reset', res);
+  if (user) await sendCode(user, 'reset', res, emailClient);
   res.json({ message: 'إذا كان البريد مسجلاً، ستصلك رسالة تحتوي على رمز الاستعادة.' });
 }));
 router.post('/reset/confirm', run(async (req, res) => {
@@ -39,28 +40,26 @@ router.post('/reset/confirm', run(async (req, res) => {
   res.json({ message: 'تم تغيير كلمة المرور. سجّل الدخول مجدداً.' });
 }));
 router.use(protect);
-const NotificationPreference = require('../models/NotificationPreference');
-const { shapePreferences: notificationPreferenceShape, validatePreferenceUpdate } = require('../utils/notificationPreferences');
+const notificationCategories = ['payments', 'admission', 'documents', 'consultations', 'visa', 'support', 'announcements', 'community'];
+const preferenceResponse = (values) => ({
+  ...Object.fromEntries(notificationCategories.map(key => [key, values?.get(key) ?? true])),
+  _initialized: values !== undefined,
+});
 router.get('/notification-preferences', run(async (req, res) => {
-  const row = await NotificationPreference.findOne({ user: req.user._id }).lean();
-  res.set('Cache-Control', 'no-store').json(notificationPreferenceShape(row));
+  res.json(preferenceResponse(req.user.notificationPreferences));
 }));
 router.put('/notification-preferences', run(async (req, res) => {
-  if (!validatePreferenceUpdate(req.body)) {
-    return res.status(400).json({ message: 'Invalid notification preference update.' });
+  const entries = Object.entries(req.body);
+  if (!entries.length || entries.some(([key, value]) => !notificationCategories.includes(key) || typeof value !== 'boolean')) {
+    return res.status(400).json({ message: 'Invalid notification preferences.' });
   }
-  const update = Object.fromEntries(Object.entries(req.body));
-  const row = await NotificationPreference.findOneAndUpdate(
-    { user: req.user._id },
-    { $set: update, $setOnInsert: { user: req.user._id } },
-    { upsert: true, new: true, runValidators: true, setDefaultsOnInsert: true }
-  ).lean();
-  res.set('Cache-Control', 'no-store').json(notificationPreferenceShape(row));
+  const user = await User.findByIdAndUpdate(req.user._id, { $set: Object.fromEntries(entries.map(([key, value]) => [`notificationPreferences.${key}`, value])) }, { new: true });
+  res.json(preferenceResponse(user.notificationPreferences));
 }));
 router.get('/two-factor', run(async (req, res) => res.json({ enabled: req.user.twoFactorEnabled === true })));
 router.post('/two-factor/request', run(async (req, res) => {
   const user = await User.findById(req.user._id);
-  await sendCode(user, 'security', res); res.json({ message: 'تم إرسال رمز تأكيد تغيير إعدادات الأمان.' });
+  await sendCode(user, 'security', res, getEmailClient(req)); res.json({ message: 'تم إرسال رمز تأكيد تغيير إعدادات الأمان.' });
 }));
 router.post('/two-factor/confirm', run(async (req, res) => {
   if (typeof req.body.enabled !== 'boolean') fail(res, 'Invalid security setting');
@@ -73,23 +72,16 @@ router.post('/two-factor/disable', run(async (req, res) => {
   res.json({ enabled: false });
 }));
 router.post('/email/request', run(async (req, res) => {
-  const user = await User.findOne({ _id: req.user._id, isActive: true }).select('email emailVerified password name');
-  if (!user) return res.status(401).json({ message: 'الحساب غير متاح. سجّل الدخول مجددًا.' });
-  if (user.emailVerified) return res.json({ emailVerified: true, alreadyVerified: true });
-  if (!user.password) return res.status(409).json({ message: 'أنشئ كلمة مرور لحسابك أولًا، ثم وثّق البريد الإلكتروني.' });
-  await sendCode(user, 'verify', res); res.json({ message: 'تم إرسال رمز التحقق إلى بريدك.' });
+  if (req.user.emailVerified) return res.json({ emailVerified: true, alreadyVerified: true });
+  await sendCode(req.user, 'verify', res, getEmailClient(req)); res.json({ message: 'تم إرسال رمز التحقق إلى بريدك.' });
 }));
 router.post('/email/confirm', run(async (req, res) => {
-  const user = await User.findOne({ _id: req.user._id, isActive: true }).select('email password');
-  if (!user) return res.status(401).json({ message: 'الحساب غير متاح. سجّل الدخول مجددًا.' });
-  if (!user.password) return res.status(409).json({ message: 'أنشئ كلمة مرور لحسابك أولًا، ثم وثّق البريد الإلكتروني.' });
-  await consume(user, 'verify', req.body.code, res);
-  const result = await User.updateOne({ _id: user._id, email: user.email, isActive: true }, { $set: { emailVerified: true } });
-  if (!result.matchedCount) return res.status(409).json({ message: 'تغيّر البريد أو حالة الحساب. سجّل الدخول مجددًا.' });
-  res.json({ emailVerified: true });
+  await consume(req.user, 'verify', req.body.code, res);
+  await User.updateOne({ _id: req.user._id }, { $set: { emailVerified: true } }); res.json({ emailVerified: true });
 }));
 router.post('/email/change/request', run(async (req, res) => {
-  if (!isMailerConfigured()) fail(res, 'إرسال البريد غير مهيأ على السيرفر.', 503);
+  const emailClient = getEmailClient(req);
+  if (!isMailerConfigured(emailClient)) fail(res, 'إرسال البريد غير مهيأ على السيرفر.', 503);
   const newEmail = String(req.body.email || '').trim().toLowerCase();
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(newEmail)) fail(res, 'بريد إلكتروني غير صالح');
   if (newEmail === req.user.email) fail(res, 'البريد الجديد هو نفس البريد الحالي');
@@ -101,7 +93,8 @@ router.post('/email/change/request', run(async (req, res) => {
     email: newEmail, digest: digest(`${req.user._id}:email-change:${code}`),
     attempts: 0, expiresAt: new Date(Date.now() + 10 * 60 * 1000),
   }}, { new: true, upsert: true });
-  await sendContactEmail({ to: newEmail, subject: 'COVEY — تأكيد البريد الإلكتروني الجديد', text: `رمز التحقق: ${code}\nصالح لمدة 10 دقائق. لا تشاركه مع أحد.`, emailContent: { title: 'تأكيد البريد الإلكتروني الجديد', code, bodyText: 'أدخل الرمز التالي لتأكيد بريدك الجديد. صالح لمدة 10 دقائق. لا تشاركه مع أحد.' } });
+  const brand = emailClient === 'web' ? 'Study Birds' : 'COVEY';
+  await sendContactEmail({ to: newEmail, subject: `${brand} — تأكيد البريد الإلكتروني الجديد`, text: `رمز التحقق: ${code}\nصالح لمدة 10 دقائق. لا تشاركه مع أحد.`, client: emailClient, emailContent: { client: emailClient, title: 'تأكيد البريد الإلكتروني الجديد', code, bodyText: 'أدخل الرمز التالي لتأكيد بريدك الجديد. صالح لمدة 10 دقائق. لا تشاركه مع أحد.' } });
   res.json({ sent: true });
 }));
 router.post('/email/change/confirm', run(async (req, res) => {
@@ -120,7 +113,9 @@ router.post('/email/change/confirm', run(async (req, res) => {
   if (!consumed.deletedCount) fail(res, 'تم استخدام الرمز بالفعل');
   const oldEmail = req.user.email;
   await User.updateOne({ _id: req.user._id }, { $set: { email: newEmail, emailVerified: true } });
-  sendContactEmail({ to: oldEmail, subject: 'COVEY — إشعار أمني: تغيير البريد الإلكتروني', text: `تم تغيير البريد الإلكتروني لحسابك إلى ${newEmail}.\nإذا لم تكن أنت من أجرى هذا التغيير، تواصل مع الدعم فوراً.` }).catch(() => {});
+  const emailClient = getEmailClient(req);
+  const brand = emailClient === 'web' ? 'Study Birds' : 'COVEY';
+  sendContactEmail({ to: oldEmail, subject: `${brand} — إشعار أمني: تغيير البريد الإلكتروني`, text: `تم تغيير البريد الإلكتروني لحسابك إلى ${newEmail}.\nإذا لم تكن أنت من أجرى هذا التغيير، تواصل مع الدعم فوراً.`, client: emailClient, emailContent: { client: emailClient } }).catch(() => {});
   res.json({ email: newEmail, emailVerified: true });
 }));
 router.get('/sessions', run(async (req, res) => {

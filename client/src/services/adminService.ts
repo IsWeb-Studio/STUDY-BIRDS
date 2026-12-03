@@ -69,22 +69,6 @@ export const adminService = {
     const { data } = await api.get<NotificationItem[]>("/admin/student-notifications");
     return data;
   },
-  getNotificationAudience: async () => {
-    const { data } = await api.get<{ activeUsers: number; pushEligibleUsers: number; pushConfigured: boolean; canBroadcast: boolean }>("/admin/student-notifications/audience");
-    return data;
-  },
-  broadcastNotification: async (payload: { title: string; message: string }, idempotencyKey: string) => {
-    const { data } = await api.post<{
-      recipientCount: number;
-      pushEligibleCount: number;
-      pushConfigured: boolean;
-      pushReportedRecipientCount: number;
-      pushUnconfirmedBatches: number;
-    }>("/admin/student-notifications/broadcast", payload, {
-      headers: { "Idempotency-Key": idempotencyKey },
-    });
-    return data;
-  },
   getUsers: async () => {
     const { data } = await api.get<User[]>("/admin/users");
     return data;
@@ -288,12 +272,12 @@ export const adminService = {
     const { data } = await api.put<StudyField>(`/admin/study-fields/${id}`, payload);
     return data;
   },
-  removeStudyField: async (id: string, expectedVersion?: number) => {
-    const { data } = await api.delete(`/admin/study-fields/${id}`, { data: { expectedVersion } });
+  removeStudyField: async (id: string) => {
+    const { data } = await api.delete(`/admin/study-fields/${id}`);
     return data;
   },
-  removeCountry: async (id: string, expectedVersion?: number) => {
-    const { data } = await api.delete(`/admin/countries/${id}`, { data: { expectedVersion } });
+  removeCountry: async (id: string) => {
+    const { data } = await api.delete(`/admin/countries/${id}`);
     return data;
   },
   getTestimonials: async () => {

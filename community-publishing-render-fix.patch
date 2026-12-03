@@ -1,0 +1,596 @@
+From 75e8bb8049246e202320971e128b9ed73fe01723 Mon Sep 17 00:00:00 2001
+From: aboodsiaj2 <abdalrhmansiaj4@gmail.com>
+Date: Fri, 30 Oct 2026 06:41:25 +0300
+Subject: [PATCH] fix: enable community photo publishing on deployed API
+
+---
+ docs/COMMUNITY_PUBLISHING_FIX.md              |  42 +++++
+ server/src/app.js                             |   2 +-
+ server/src/controllers/communityController.js | 148 ++++++++++++++++--
+ server/src/models/CommunityPost.js            |   8 +-
+ server/src/models/CommunityReaction.js        |  10 ++
+ server/src/models/UserBlock.js                |   7 +
+ server/src/routes/communityRoutes.js          |  13 +-
+ server/src/utils/accountDeletion.js           |   5 +-
+ server/src/utils/userBlocks.js                |   9 ++
+ server/tests/community.test.js                |  11 +-
+ server/tests/communityPostsMedia.test.js      |  92 +++++++++++
+ 11 files changed, 323 insertions(+), 24 deletions(-)
+ create mode 100644 docs/COMMUNITY_PUBLISHING_FIX.md
+ create mode 100644 server/src/models/CommunityReaction.js
+ create mode 100644 server/src/models/UserBlock.js
+ create mode 100644 server/src/utils/userBlocks.js
+ create mode 100644 server/tests/communityPostsMedia.test.js
+
+diff --git a/docs/COMMUNITY_PUBLISHING_FIX.md b/docs/COMMUNITY_PUBLISHING_FIX.md
+new file mode 100644
+index 0000000..73ff6d8
+--- /dev/null
++++ b/docs/COMMUNITY_PUBLISHING_FIX.md
+@@ -0,0 +1,42 @@
++# Community publishing release fix
++
++The hosted API health response reported commit
++`9603a4c4fa24d12220367eecc24ad267dd32d8ac` during investigation. That exact
++commit only exposes student text posts with a required title. It has no
++`POST /api/community/posts/image` route or emoji reaction routes. The current
++mobile photo publisher therefore receives a 404 even though the new server
++implementation exists in a different local working copy.
++
++This branch is based on that hosted commit and contains the complete scoped
++community implementation: optional-title text posts, private image publishing,
++authorized photo reads, idempotent publish operations, administrator filtering,
++replaceable emoji reactions and post/comment edits. Existing moderation,
++blocked-word, suspension, ownership and file validation checks remain active.
++New reaction/block records and post images are included in account cleanup.
++
++## Deployment
++
++Publish/merge this fix into the repository and branch actually connected to the
++API Render service, then deploy that new commit. Redeploying the old commit
++without the fix cannot activate the missing endpoints. Use the existing
++`server` root and `npm start`; no environment variable or dependency change is
++required. Cloudinary configuration already used by chat images is reused.
++
++After deployment, request:
++
++`https://study-birds1.onrender.com/api/mobile/capabilities`
++
++It must include `communityPosts.version: 2`, with `images`, `optionalTitle`,
++`reactions` and `administrationFilter` all true. Verify that `/api/health`
++reports the new deployed commit as well. A mobile rebuild is not required
++for this server compatibility fix.
++
++## Validation
++
++Five community integration/regression tests passed against temporary isolated
++MongoDB instances. The new publishing test mounts the actual application and
++calls `/api/community/...`, rather than only testing an isolated router. It
++covers text-only publishing without a title, private photo publishing and
++retry deduplication, administration filtering, reactions, edits, unauthorized
++access, hidden posts, suspensions, image cleanup and the capability marker.
++Cloudinary was mocked; no production users, posts or databases were changed.
+diff --git a/server/src/app.js b/server/src/app.js
+index dada2ab..b58ec51 100644
+--- a/server/src/app.js
++++ b/server/src/app.js
+@@ -159,7 +159,7 @@ app.get('/api/mobile/app-config', (req, res) => {
+ app.get('/api/mobile/capabilities', (req, res) => {
+   const { isMailerConfigured } = require('./utils/mailer');
+   const { isPushEnabled } = require('./utils/pushNotifications');
+-  res.set('Cache-Control', 'no-store').json({ security: true, email: isMailerConfigured(), messaging: true, push: isPushEnabled(), assistant: require("./routes/assistantRoutes").ready() });
++  res.set('Cache-Control', 'no-store').json({ communityPosts: require('./routes/communityRoutes').capabilities, security: true, email: isMailerConfigured(), messaging: true, push: isPushEnabled(), assistant: require("./routes/assistantRoutes").ready() });
+ });
+ app.use('/api/mobile-security', requireDatabaseConnection, require('./routes/mobileSecurityRoutes'));
+ app.use('/api/mobile-workspace', requireDatabaseConnection, require('./routes/mobileMessagingRoutes'));
+diff --git a/server/src/controllers/communityController.js b/server/src/controllers/communityController.js
+index bc6fbd8..2a83a1a 100644
+--- a/server/src/controllers/communityController.js
++++ b/server/src/controllers/communityController.js
+@@ -2,6 +2,9 @@ const {crmPagination,crmPage}=require('../utils/crmPagination');
+ const mongoose = require("mongoose");
+ const asyncHandler = require("../utils/asyncHandler");
+ const CommunityPost = require("../models/CommunityPost");
++const Reaction = require("../models/CommunityReaction");
++const images = require("../utils/chatImages");
++const mediaStorage = require("../config/cloudinary");
+ const CommunityComment = require("../models/CommunityComment");
+ const CommunityReport = require("../models/CommunityReport");
+ const CommunityModerationLog = require("../models/CommunityModerationLog");
+@@ -13,13 +16,39 @@ const User = require("../models/User");
+ const CommunitySuspension = require("../models/CommunitySuspension");
+ const CommunitySettings = require("../models/CommunitySettings");
+ const { findBlockedTerm } = require("../utils/communityTerms");
++const { blockedIds, isBlocked } = require('../utils/userBlocks');
+ 
+ const { COMMUNITY_TOPICS } = CommunityPost;
+ const { REPORT_REASONS } = CommunityReport;
++async function removeImage(image) {
++  const storage = mediaStorage;
++  storage.ensureCloudinaryConfigured();
++  const result = await storage.cloudinary.uploader.destroy(image.publicId,
++    { resource_type: 'image', type: 'authenticated', invalidate: true });
++  if (!['ok', 'not found'].includes(result.result)) throw new Error('Image deletion pending');
++}
++async function presentPosts(posts, user) {
++  const ids = posts.map(post => post._id);
++  const [totals, mine] = await Promise.all([
++    Reaction.aggregate([{ $match: { post: { $in: ids } } },
++      { $group: { _id: { post: '$post', reaction: '$reaction' }, count: { $sum: 1 } } }]),
++    Reaction.find({ post: { $in: ids }, user }).select('post reaction').lean(),
++  ]);
++  return posts.map(post => {
++    const reactionCounts = {};
++    for (const row of totals) if (String(row._id.post) === String(post._id)) reactionCounts[row._id.reaction] = row.count;
++    const myReaction = mine.find(row => String(row.post) === String(post._id))?.reaction || null;
++    return { ...post, isAdminPost: post.author?.role === 'admin',
++      imagePath: post.hasImage ? `/community/posts/${post._id}/image` : null,
++      reactionCounts, reactionTotal: Object.values(reactionCounts).reduce((sum, value) => sum + value, 0),
++      myReaction, likedByMe: myReaction === 'like',
++      likeCount: Object.values(reactionCounts).reduce((sum, value) => sum + value, 0) };
++  });
++}
+ const STUDENT_POST_FIELDS = "-moderationNote -moderatedBy -reportCount";
+ const validId = (value) => typeof value === "string" && mongoose.isValidObjectId(value);
+ const populatePost = (query) => query
+-  .populate("author", "name avatar").populate("country", "name").populate("university", "name").populate("studyField", "name");
++  .populate({ path: "author", select: "name avatar role linkedUniversity", populate: { path: "linkedUniversity", select: "name logo" } }).populate("country", "name").populate("university", "name").populate("studyField", "name");
+ 
+ // Suspended students can still read, but not post, comment or report.
+ async function rejectIfSuspended(req, res) {
+@@ -45,7 +74,8 @@ const getMyStatus = asyncHandler(async (req, res) => {
+ });
+ 
+ const listPosts = asyncHandler(async (req, res) => {
+-  const { topic, country, university, studyField, mine } = req.query;
++  const { topic, country, university, studyField, mine, admin } = req.query;
++  if (admin && admin !== "1" || admin === "1" && mine === "1") return res.status(400).json({ message: "Invalid author filter" });
+   if (topic && !COMMUNITY_TOPICS.includes(topic)) return res.status(400).json({ message: "Invalid topic" });
+   for (const value of [country, university, studyField]) {
+     if (value && !validId(value)) return res.status(400).json({ message: "Invalid filter" });
+@@ -53,18 +83,20 @@ const listPosts = asyncHandler(async (req, res) => {
+   // "mine" shows the student's own posts in every status, with the moderation
+   // note, so a hidden post never silently disappears from its author.
+   const query = mine === "1" ? { author: req.user._id } : { status: "published" };
++  if (mine !== '1') query.author = { $nin: await blockedIds(req.user._id) };
++  if (admin === '1') query.author.$in = await User.distinct('_id', { role: 'admin', isActive: true });
+   if (topic) query.topic = topic;
+   if (country) query.country = country;
+   if (university) query.university = university;
+   if (studyField) query.studyField = studyField;
+   const posts = await populatePost(CommunityPost.find(query).select(mine === "1" ? "-moderatedBy -reportCount" : STUDENT_POST_FIELDS))
+     .sort({ createdAt: -1 }).limit(100).lean();
+-  res.json(posts);
++  res.json(await presentPosts(posts, req.user._id));
+ });
+ 
+ const createPost = asyncHandler(async (req, res) => {
+-  const { title, body, topic = "other", country, university, studyField } = req.body;
+-  if (typeof title !== "string" || !title.trim() || title.length > 150
++  const { title = "", body, topic = "other", country, university, studyField, operationId } = req.body;
++  if (typeof title !== "string" || title.length > 150
+     || typeof body !== "string" || !body.trim() || body.length > 5000
+     || !COMMUNITY_TOPICS.includes(topic)
+     || (country && !validId(country)) || (university && !validId(university)) || (studyField && !validId(studyField))) {
+@@ -77,26 +109,102 @@ const createPost = asyncHandler(async (req, res) => {
+   ]);
+   if (!countryOk || !universityOk || !fieldOk) return res.status(400).json({ message: "Invalid post" });
+   if (await rejectIfSuspended(req, res) || await rejectIfBlocked(res, `${title}\n${body}`)) return;
+-  const post = await CommunityPost.create({
+-    author: req.user._id, title: title.trim(), body: body.trim(), topic,
+-    country: country || undefined, university: university || undefined, studyField: studyField || undefined,
+-  });
+-  res.status(201).json(await populatePost(CommunityPost.findById(post._id).select(STUDENT_POST_FIELDS)).lean());
++  if (operationId != null && (typeof operationId !== 'string' || !/^[A-Za-z0-9_-]{8,100}$/.test(operationId))) return res.status(400).json({ message: 'Invalid operation' });
++  if (req.file && !operationId) return res.status(400).json({ message: 'Operation required' });
++  if (operationId) {
++    const existing = await CommunityPost.findOne({ author: req.user._id, operationId });
++    if (existing) return res.json((await presentPosts([await populatePost(CommunityPost.findById(existing._id).select(STUDENT_POST_FIELDS)).lean()], req.user._id))[0]);
++  }
++  if (req.file && !['image/jpeg', 'image/png', 'image/webp'].includes(req.file.mimetype)) return res.status(415).json({ message: 'Choose a JPEG, PNG or WebP image' });
++  let image;
++  try {
++    await CommunityPost.init();
++    if (req.file) image = { ...await images.uploadChatImage(req.file, req.user._id), resourceType: 'image', deliveryType: 'authenticated' };
++    let post;
++    try {
++      post = await CommunityPost.create({ author: req.user._id, title: title.trim(), body: body.trim(), topic,
++        country: country || undefined, university: university || undefined, studyField: studyField || undefined,
++        operationId, image, hasImage: !!image });
++    } catch (error) {
++      if (error.code !== 11000 || !operationId) throw error;
++      post = await CommunityPost.findOne({ author: req.user._id, operationId });
++      if (!post) throw error;
++    }
++    const data = await populatePost(CommunityPost.findById(post._id).select(STUDENT_POST_FIELDS)).lean();
++    res.status(201).json((await presentPosts([data], req.user._id))[0]);
++  } finally {
++    try { if (image && !await CommunityPost.exists({ 'image.publicId': image.publicId })) await removeImage(image); }
++    catch (_) { console.warn('Community image cleanup needs retry'); }
++  }
+ });
+ 
+ const getPost = asyncHandler(async (req, res) => {
+   if (!validId(req.params.id)) return res.status(404).json({ message: "Post not found" });
+   const post = await populatePost(CommunityPost.findOne({ _id: req.params.id, status: "published" }).select(STUDENT_POST_FIELDS)).lean();
+   if (!post) return res.status(404).json({ message: "Post not found" });
+-  const comments = await CommunityComment.find({ post: post._id, status: "published" })
++  if (post.author && await isBlocked(req.user._id, post.author._id)) return res.status(404).json({ message: 'Post not found' });
++  const comments = await CommunityComment.find({ post: post._id, status: "published", author: { $nin: await blockedIds(req.user._id) } })
+     .select("-moderationNote -moderatedBy -reportCount").populate("author", "name avatar").sort({ createdAt: 1 }).lean();
+-  res.json({ post, comments });
++  res.json({ post: (await presentPosts([post], req.user._id))[0], comments });
++});
++
++const getPostImage = asyncHandler(async (req, res) => {
++  if (!validId(req.params.id)) return res.status(404).json({ message: 'Post unavailable' });
++  const post = await CommunityPost.findById(req.params.id).select('+image');
++  const staff = require('../middleware/employeeAccess').hasSection(req.user, 'community');
++  if (!post || !post.image?.publicId || (!staff && String(post.author) !== String(req.user._id) && post.status !== 'published')
++      || (!staff && await isBlocked(req.user._id, post.author))) return res.status(404).json({ message: 'Image unavailable' });
++  const bytes = await images.readChatImage(post.image);
++  res.set({ 'Content-Type': 'image/jpeg', 'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff' }).send(bytes);
++});
++
++const setReaction = asyncHandler(async (req, res) => {
++  if (!validId(req.params.id)) return res.status(404).json({ message: 'Post unavailable' });
++  const reaction = req.method === 'DELETE' ? null : req.path.endsWith('/like') ? 'like' : req.body.reaction;
++  if (reaction !== null && !Reaction.REACTIONS.includes(reaction)) return res.status(400).json({ message: 'Invalid reaction' });
++  const post = await CommunityPost.findOne({ _id: req.params.id, status: 'published' }).lean();
++  if (!post || await isBlocked(req.user._id, post.author)) return res.status(404).json({ message: 'Post unavailable' });
++  if (await rejectIfSuspended(req, res)) return;
++  await Reaction.init();
++  const filter = { post: post._id, user: req.user._id };
++  if (reaction === null) await Reaction.deleteOne(filter);
++  else {
++    try { await Reaction.findOneAndUpdate(filter, { $set: { reaction } }, { upsert: true, runValidators: true }); }
++    catch (error) { if (error.code !== 11000) throw error; await Reaction.updateOne(filter, { $set: { reaction } }); }
++  }
++  const result = (await presentPosts([post], req.user._id))[0];
++  res.json({ reactionCounts: result.reactionCounts, reactionTotal: result.reactionTotal,
++    myReaction: result.myReaction, liked: result.likedByMe, likeCount: result.likeCount });
++});
++
++const editOwnPost = asyncHandler(async (req, res) => {
++  if (!validId(req.params.id)) return res.status(404).json({ message: 'Post unavailable' });
++  const { title = '', body } = req.body;
++  if (typeof title !== 'string' || title.length > 150 || typeof body !== 'string' || !body.trim() || body.length > 5000) return res.status(400).json({ message: 'Invalid post' });
++  const post = await CommunityPost.findOne({ _id: req.params.id, author: req.user._id });
++  if (!post) return res.status(404).json({ message: 'Post unavailable' });
++  if (await rejectIfSuspended(req, res) || await rejectIfBlocked(res, `${title}\n${body}`)) return;
++  await CommunityPost.updateOne({ _id: post._id, author: req.user._id }, { $set: { title: title.trim(), body: body.trim() } });
++  res.json({ updated: true });
++});
++const editOwnComment = asyncHandler(async (req, res) => {
++  if (!validId(req.params.id)) return res.status(404).json({ message: 'Comment unavailable' });
++  const { body } = req.body;
++  if (typeof body !== 'string' || !body.trim() || body.length > 2000) return res.status(400).json({ message: 'Invalid comment' });
++  const comment = await CommunityComment.findOne({ _id: req.params.id, author: req.user._id });
++  if (!comment || !await CommunityPost.exists({ _id: comment.post, status: 'published' })) return res.status(404).json({ message: 'Comment unavailable' });
++  if (await rejectIfSuspended(req, res) || await rejectIfBlocked(res, body)) return;
++  await CommunityComment.updateOne({ _id: comment._id, author: req.user._id }, { $set: { body: body.trim() } });
++  res.json({ updated: true });
+ });
+ 
+ const deleteOwnPost = asyncHandler(async (req, res) => {
+   if (!validId(req.params.id)) return res.status(404).json({ message: "Post not found" });
+-  const post = await CommunityPost.findOneAndDelete({ _id: req.params.id, author: req.user._id });
++  const post = await CommunityPost.findOne({ _id: req.params.id, author: req.user._id }).select('+image');
+   if (!post) return res.status(404).json({ message: "Post not found" });
++  if (post.image?.publicId) await removeImage(post.image);
++  await CommunityPost.deleteOne({ _id: post._id, author: req.user._id });
++  await Reaction.deleteMany({ post: post._id });
+   await CommunityComment.deleteMany({ post: post._id });
+   await CommunityReport.deleteMany({ post: post._id });
+   res.json({ message: "Post deleted" });
+@@ -108,6 +216,7 @@ const createComment = asyncHandler(async (req, res) => {
+   if (typeof body !== "string" || !body.trim() || body.length > 2000) return res.status(400).json({ message: "Invalid comment" });
+   const post = await CommunityPost.findOne({ _id: req.params.id, status: "published" });
+   if (!post) return res.status(404).json({ message: "Post not found" });
++  if (await isBlocked(req.user._id, post.author)) return res.status(404).json({ message: 'Post not found' });
+   if (await rejectIfSuspended(req, res) || await rejectIfBlocked(res, body)) return;
+   const comment = await CommunityComment.create({ post: post._id, author: req.user._id, body: body.trim() });
+   await CommunityPost.updateOne({ _id: post._id }, { $inc: { commentCount: 1 } });
+@@ -189,7 +298,7 @@ const getPostAdmin = asyncHandler(async (req, res) => {
+     CommunityReport.find({ post: post._id }).populate("reporter", "name email").populate("reviewedBy", "name").sort({ createdAt: -1 }).lean(),
+     CommunityModerationLog.find({ post: post._id }).populate("actor", "name").sort({ createdAt: -1 }).lean(),
+   ]);
+-  res.json({ post, comments, reports, log });
++  res.json({ post: (await presentPosts([post], req.user._id))[0], comments, reports, log });
+ });
+ 
+ const listReportsAdmin = asyncHandler(async (req, res) => {
+@@ -342,6 +451,17 @@ const moderatePost = asyncHandler((req, res) => moderate(req, res, "post"));
+ const moderateComment = asyncHandler((req, res) => moderate(req, res, "comment"));
+ 
+ module.exports = {
++  getOverviewAdmin: asyncHandler(async (req, res) => {
++    const since = new Date(Date.now() - 24 * 60 * 60 * 1000);
++    const [publishedPosts, activeStories, openReports, recentActivity] = await Promise.all([
++      CommunityPost.countDocuments({ status: 'published' }),
++      require('../models/Stories').Story.countDocuments({ expiresAt: { $gt: new Date() } }),
++      CommunityReport.countDocuments({ status: 'open' }),
++      CommunityModerationLog.countDocuments({ createdAt: { $gte: since } }),
++    ]);
++    res.json({ publishedPosts, activeStories, openReports, recentActivity });
++  }),
++  getPostImage, setReaction, editOwnPost, editOwnComment,
+   getMyStatus, listPosts, createPost, getPost, deleteOwnPost, createComment, deleteOwnComment, reportPost, reportComment,
+   listPostsAdmin, getPostAdmin, listReportsAdmin, listModerationLogAdmin, moderatePost, moderateComment,
+   listSuspensionsAdmin, suspendUser, liftSuspension, getSettingsAdmin, updateSettingsAdmin,
+diff --git a/server/src/models/CommunityPost.js b/server/src/models/CommunityPost.js
+index d46c336..2cb1983 100644
+--- a/server/src/models/CommunityPost.js
++++ b/server/src/models/CommunityPost.js
+@@ -5,9 +5,13 @@ const COMMUNITY_TOPICS = ["experience", "housing", "tips", "student_life", "faq"
+ const communityPostSchema = new mongoose.Schema(
+   {
+     author: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true, index: true },
+-    title: { type: String, required: true, trim: true, maxlength: 150 },
++    title: { type: String, default: '', trim: true, maxlength: 150 },
+     body: { type: String, required: true, trim: true, maxlength: 5000 },
+     topic: { type: String, enum: COMMUNITY_TOPICS, default: "other", index: true },
++    image: { type: new mongoose.Schema({ publicId: String, format: String,
++      resourceType: String, deliveryType: String }, { _id: false }), select: false },
++    hasImage: { type: Boolean, default: false },
++    operationId: String,
+     country: { type: mongoose.Schema.Types.ObjectId, ref: "Country" },
+     university: { type: mongoose.Schema.Types.ObjectId, ref: "University" },
+     studyField: { type: mongoose.Schema.Types.ObjectId, ref: "StudyField" },
+@@ -23,6 +27,8 @@ const communityPostSchema = new mongoose.Schema(
+ );
+ 
+ communityPostSchema.index({ status: 1, createdAt: -1 });
++communityPostSchema.index({ author: 1, operationId: 1 }, { unique: true,
++  partialFilterExpression: { operationId: { $type: 'string' } } });
+ communityPostSchema.index({ reportCount: -1, createdAt: -1 });
+ 
+ module.exports = mongoose.model("CommunityPost", communityPostSchema);
+diff --git a/server/src/models/CommunityReaction.js b/server/src/models/CommunityReaction.js
+new file mode 100644
+index 0000000..7915f9b
+--- /dev/null
++++ b/server/src/models/CommunityReaction.js
+@@ -0,0 +1,10 @@
++const mongoose = require('mongoose');
++const REACTIONS = ['love', 'like', 'hundred', 'laugh', 'wow', 'trophy', 'clap'];
++const schema = new mongoose.Schema({
++  post: { type: mongoose.Schema.Types.ObjectId, ref: 'CommunityPost', required: true, index: true },
++  user: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
++  reaction: { type: String, enum: REACTIONS, required: true },
++}, { timestamps: true });
++schema.index({ post: 1, user: 1 }, { unique: true });
++module.exports = mongoose.model('CommunityReaction', schema);
++module.exports.REACTIONS = REACTIONS;
+diff --git a/server/src/models/UserBlock.js b/server/src/models/UserBlock.js
+new file mode 100644
+index 0000000..9413850
+--- /dev/null
++++ b/server/src/models/UserBlock.js
+@@ -0,0 +1,7 @@
++const mongoose = require('mongoose');
++const schema = new mongoose.Schema({
++  user: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
++  blocked: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
++}, { timestamps: true });
++schema.index({ user: 1, blocked: 1 }, { unique: true });
++module.exports = mongoose.model('UserBlock', schema);
+diff --git a/server/src/routes/communityRoutes.js b/server/src/routes/communityRoutes.js
+index 9d251d4..3199bf1 100644
+--- a/server/src/routes/communityRoutes.js
++++ b/server/src/routes/communityRoutes.js
+@@ -4,7 +4,7 @@ const { protect, authorize } = require("../middleware/authMiddleware");
+ const { getMyStatus, listPosts, createPost, getPost, deleteOwnPost, createComment, deleteOwnComment, reportPost, reportComment } = require("../controllers/communityController");
+ 
+ const router = express.Router();
+-router.use(protect, authorize("student"));
++router.use(protect, authorize('student', 'parent', 'university', 'employee', 'admin'));
+ 
+ const postLimit = rateLimit({ windowMs: 60 * 60 * 1000, limit: 10, keyGenerator: (req) => String(req.user._id), standardHeaders: "draft-7", legacyHeaders: false });
+ const commentLimit = rateLimit({ windowMs: 60 * 1000, limit: 20, keyGenerator: (req) => String(req.user._id), standardHeaders: "draft-7", legacyHeaders: false });
+@@ -13,11 +13,22 @@ const reportLimit = rateLimit({ windowMs: 60 * 60 * 1000, limit: 20, keyGenerato
+ router.get("/status", getMyStatus);
+ router.get("/posts", listPosts);
+ router.post("/posts", postLimit, createPost);
++router.post('/posts/image', postLimit, require('../middleware/uploadMiddleware').single('file'), createPost);
++router.get('/posts/:id/image', require('../controllers/communityController').getPostImage);
++const reactionLimit = rateLimit({ windowMs: 60000, limit: 60, keyGenerator: req => String(req.user._id) });
++router.put('/posts/:id/reaction', reactionLimit, require('../controllers/communityController').setReaction);
++router.delete('/posts/:id/reaction', reactionLimit, require('../controllers/communityController').setReaction);
++router.put('/posts/:id/like', reactionLimit, require('../controllers/communityController').setReaction);
++router.delete('/posts/:id/like', reactionLimit, require('../controllers/communityController').setReaction);
+ router.get("/posts/:id", getPost);
++router.patch('/posts/:id', require('../controllers/communityController').editOwnPost);
++router.patch('/comments/:id', require('../controllers/communityController').editOwnComment);
+ router.delete("/posts/:id", deleteOwnPost);
+ router.post("/posts/:id/comments", commentLimit, createComment);
+ router.post("/posts/:id/report", reportLimit, reportPost);
+ router.delete("/comments/:id", deleteOwnComment);
+ router.post("/comments/:id/report", reportLimit, reportComment);
+ 
++router.capabilities = Object.freeze({ version: 2, text: true, images: true,
++  reactions: true, optionalTitle: true, administrationFilter: true });
+ module.exports = router;
+diff --git a/server/src/utils/accountDeletion.js b/server/src/utils/accountDeletion.js
+index b0a7bdc..e85adfb 100644
+--- a/server/src/utils/accountDeletion.js
++++ b/server/src/utils/accountDeletion.js
+@@ -17,7 +17,7 @@ const owned = {
+   ServiceRequest: ['student'], Consultation: ['student'], AccommodationBooking: ['student'],
+   AgencyRequest: ['student'], SupportTicket: ['user','agent'], VerificationDocument: ['agent'],
+   CommunityPost: ['author'], CommunityComment: ['author'], CommunityReport: ['reporter'],
+-  CommunitySuspension: ['user'],
++  CommunitySuspension: ['user'], CommunityReaction: ['user'], UserBlock: ['user', 'blocked'],
+   ActivityLog: ['user'], SharedReadReceipt: ['readBy'],
+ };
+ function loadModels() {
+@@ -46,6 +46,7 @@ async function processAccountDeletion(id) {
+     const posts = await require('../models/CommunityPost').find({ author: id }).select('_id').lean();
+     await require('../models/CommunityComment').deleteMany({ post: { $in: posts.map(p => p._id) } });
+     await require('../models/CommunityReport').deleteMany({ post: { $in: posts.map(p => p._id) } });
++    await require('../models/CommunityReaction').deleteMany({ post: { $in: posts.map(p => p._id) } });
+     const stories = await Story.find({ author: id }).select('_id').lean();
+     const applications = await require('../models/Application').find({ student: id }).select('_id').lean();
+     await require('../models/MobileWorkspace').Decision.deleteMany({ application: { $in: applications.map(a => a._id) } });
+@@ -58,7 +59,7 @@ async function processAccountDeletion(id) {
+       if (!model) continue;
+       const query = { $or: fields.map(field => ({ [field]: id })) };
+       // Queue remote assets before removing records. Retry is idempotent.
+-      for await (const row of model.find(query).select('+storage +attachmentStorage').lean().cursor()) await queueRecordMedia(row);
++      for await (const row of model.find(query).select('+storage +attachmentStorage +image').lean().cursor()) await queueRecordMedia(row);
+       await model.deleteMany(query);
+     }
+     for (const story of affectedStories) {
+diff --git a/server/src/utils/userBlocks.js b/server/src/utils/userBlocks.js
+new file mode 100644
+index 0000000..dc09d0f
+--- /dev/null
++++ b/server/src/utils/userBlocks.js
+@@ -0,0 +1,9 @@
++const Block = require('../models/UserBlock');
++async function blockedIds(user) {
++  const rows = await Block.find({ $or: [{ user }, { blocked: user }] }).lean();
++  return rows.map(row => String(row.user) === String(user) ? row.blocked : row.user);
++}
++async function isBlocked(user, peer) {
++  return Boolean(await Block.exists({ $or: [{ user, blocked: peer }, { user: peer, blocked: user }] }));
++}
++module.exports = { blockedIds, isBlocked };
+diff --git a/server/tests/community.test.js b/server/tests/community.test.js
+index a9e2dd0..b3fd5ab 100644
+--- a/server/tests/community.test.js
++++ b/server/tests/community.test.js
+@@ -5,7 +5,7 @@ const mongoose = require('mongoose');
+ const jwt = require('jsonwebtoken');
+ const { MongoMemoryServer } = require(path.join(process.env.STUDY_BIRDS_TEST_TOOLS, 'node_modules/mongodb-memory-server-core'));
+ 
+-test('community posts are student-authored, staff-moderated, and hidden content is never visible to other students', async () => {
++test('community posts support eligible authors and staff moderation, keeping hidden content private', async () => {
+   process.env.JWT_SECRET = 'community-isolated-test';
+   const mongo = await MongoMemoryServer.create({ instance: { ip: '127.0.0.1' } });
+   let server;
+@@ -26,10 +26,11 @@ test('community posts are student-authored, staff-moderated, and hidden content
+       const data = await response.json(); assert.equal(response.status, expected, JSON.stringify(data)); return data;
+     }
+ 
+-    // Only students can post; staff and unauthenticated requests are refused.
++    // Eligible staff can post too; unauthenticated requests remain refused.
+     await call('POST', '/community/posts', null, { title: 'T', body: 'B' }, 401);
+-    await call('POST', '/community/posts', moderator, { title: 'T', body: 'B' }, 403);
+-    for (const invalid of [{ title: '', body: 'B' }, { title: 'T', body: '' }, { title: 'x'.repeat(151), body: 'B' }]) {
++    const staffPost = await call('POST', '/community/posts', moderator, { title: 'T', body: 'B' }, 201);
++    await call('DELETE', `/community/posts/${staffPost._id}`, moderator);
++    for (const invalid of [{ title: [], body: 'B' }, { title: 'T', body: '' }, { title: 'x'.repeat(151), body: 'B' }]) {
+       await call('POST', '/community/posts', author, invalid, 400);
+     }
+     const created = await call('POST', '/community/posts', author, { title: 'أفضل جامعات تركيا؟', body: 'حدا يعرف يرشحلي جامعة؟' }, 201);
+@@ -151,7 +152,7 @@ test('community topics and filters, student reports, audited moderation and auth
+     await call('GET', '/admin/community-reports', outsiderStaff, null, 403);
+     await call('GET', '/admin/community-moderation-log', outsiderStaff, null, 403);
+     await call('GET', `/admin/community-posts/${housing._id}`, outsiderStaff, null, 403);
+-    await call('POST', '/community/posts/x/report', moderator, { reason: 'spam' }, 403);
++    await call('POST', '/community/posts/x/report', moderator, { reason: 'spam' }, 404);
+ 
+     // The moderator sees the reported queue with per-post open report counts.
+     const openReports = await call('GET', '/admin/community-reports', moderator);
+diff --git a/server/tests/communityPostsMedia.test.js b/server/tests/communityPostsMedia.test.js
+new file mode 100644
+index 0000000..9e55d64
+--- /dev/null
++++ b/server/tests/communityPostsMedia.test.js
+@@ -0,0 +1,92 @@
++const { test } = require('node:test');
++const assert = require('node:assert/strict');
++const path = require('node:path');
++const mongoose = require('mongoose');
++const jwt = require('jsonwebtoken');
++const { MongoMemoryServer } = require(path.join(process.env.STUDY_BIRDS_TEST_TOOLS, 'node_modules/mongodb-memory-server-core'));
++
++test('community supports optional photos, true admin filtering and unique replaceable reactions', async () => {
++  process.env.JWT_SECRET = 'community-media-isolated-test';
++  const mongo = await MongoMemoryServer.create({ instance: { ip: '127.0.0.1' } });
++  let server;
++  try {
++    await mongoose.connect(mongo.getUri());
++    const User = require('../src/models/User');
++    const Post = require('../src/models/CommunityPost');
++    const Reaction = require('../src/models/CommunityReaction');
++    const Suspension = require('../src/models/CommunitySuspension');
++    require('../src/models/Country'); require('../src/models/University'); require('../src/models/StudyField');
++    const users = await User.create(['student', 'student', 'admin', 'parent'].map((role, index) => ({
++      name: `Person ${index}`, email: `post${index}@example.test`, role, isActive: true,
++    })));
++    await Promise.all([Post.init(), Reaction.init()]);
++    const images = require('../src/utils/chatImages');
++    const storage = require('../src/config/cloudinary');
++    let uploads = 0, reads = 0, removed = 0;
++    images.uploadChatImage = async () => ({ publicId: `private-community-${++uploads}`, format: 'jpg' });
++    images.readChatImage = async () => { reads++; return Buffer.from([255, 216, 255, 217]); };
++    storage.ensureCloudinaryConfigured = () => {};
++    storage.cloudinary.uploader.destroy = async (_, options) => { assert.equal(options.type, 'authenticated'); removed++; return { result: 'ok' }; };
++    const app = require('../src/app');
++    server = await new Promise(resolve => { const s = app.listen(0, '127.0.0.1', () => resolve(s)); });
++    async function call(method, route, user = 0, body) {
++      const form = body instanceof FormData;
++      const response = await fetch(`http://127.0.0.1:${server.address().port}/api/community${route}`, {
++        method, headers: { ...(form ? {} : { 'Content-Type': 'application/json' }),
++          ...(user == null ? {} : { Authorization: `Bearer ${jwt.sign({ userId: users[user]._id }, process.env.JWT_SECRET)}` }) },
++        ...(body ? { body: form ? body : JSON.stringify(body) } : {}),
++      });
++      return { status: response.status, data: response.headers.get('content-type')?.includes('application/json') ? await response.json() : await response.arrayBuffer() };
++    }
++    const capability = await fetch(`http://127.0.0.1:${server.address().port}/api/mobile/capabilities`).then(r => r.json());
++    assert.equal(capability.communityPosts.version, 2); assert.equal(capability.communityPosts.images, true);
++    const student = await call('POST', '/posts', 0, { body: 'A text-only student post', isAdminPost: true, operationId: 'plain-post-123' });
++    assert.equal(student.status, 201); assert.equal(student.data.isAdminPost, false); assert.equal(student.data.imagePath, null);
++    assert.equal(student.data.author.name, 'Person 0'); assert.equal(student.data.author.role, 'student');
++    assert.equal((await call('POST', '/posts', 0, { body: 'A text-only student post', operationId: 'plain-post-123' })).data._id, student.data._id);
++    const official = await call('POST', '/posts', 2, { body: 'Official update' });
++    assert.equal(official.status, 201); assert.equal(official.data.isAdminPost, true);
++    assert.equal((await call('POST', '/posts', 3, { body: 'Parent post' })).status, 201);
++    const adminFeed = await call('GET', '/posts?admin=1');
++    assert.deepEqual(adminFeed.data.map(post => post._id), [official.data._id]);
++    assert.equal((await call('GET', '/posts?mine=1&admin=1')).status, 400);
++    const postId = student.data._id;
++    assert.equal((await call('PATCH', `/posts/${postId}`, 1, { body: 'Not mine' })).status, 404);
++    assert.equal((await call('PATCH', `/posts/${postId}`, 0, { title: '', body: 'Updated text-only post' })).status, 200);
++    const route = `/posts/${postId}/reaction`;
++    assert.equal((await call('PUT', route, null, { reaction: 'love' })).status, 401);
++    assert.equal((await call('PUT', route, 1, { reaction: 'invalid' })).status, 400);
++    await Promise.all(Array.from({ length: 4 }, () => call('PUT', route, 1, { reaction: 'love' })));
++    assert.equal(await Reaction.countDocuments({ post: postId, user: users[1]._id }), 1);
++    const changed = await call('PUT', route, 1, { reaction: 'laugh' });
++    assert.equal(changed.data.reactionTotal, 1); assert.deepEqual(changed.data.reactionCounts, { laugh: 1 });
++    await call('PUT', route, 2, { reaction: 'trophy' });
++    const thread = await call('GET', `/posts/${postId}`, 1);
++    assert.equal(thread.data.post.myReaction, 'laugh'); assert.equal(thread.data.post.reactionTotal, 2);
++    assert.equal((await call('DELETE', route, 1)).data.reactionTotal, 1);
++    assert.equal((await call('DELETE', route, 1)).data.reactionTotal, 1);
++    const form = () => {
++      const data = new FormData(); data.set('body', 'Optional photo'); data.set('operationId', 'image-post-123');
++      data.set('file', new Blob([new Uint8Array([255, 216, 255, 217])], { type: 'image/jpeg' }), 'photo.jpg'); return data;
++    };
++    const photo = await call('POST', '/posts/image', 0, form());
++    assert.equal(photo.status, 201); assert.ok(photo.data.imagePath); assert.equal(photo.data.image, undefined);
++    assert.equal((await call('POST', '/posts/image', 0, form())).data._id, photo.data._id); assert.equal(uploads, 1);
++    assert.equal((await call('GET', `/posts/${photo.data._id}/image`, null)).status, 401); assert.equal(reads, 0);
++    assert.equal((await call('GET', `/posts/${photo.data._id}/image`, 1)).status, 200);
++    await Post.updateOne({ _id: photo.data._id }, { $set: { status: 'hidden' } });
++    assert.equal((await call('GET', `/posts/${photo.data._id}/image`, 1)).status, 404);
++    assert.equal((await call('GET', `/posts/${photo.data._id}/image`, 0)).status, 200);
++    assert.equal((await call('DELETE', `/posts/${photo.data._id}`, 1)).status, 404);
++    assert.equal((await call('DELETE', `/posts/${photo.data._id}`, 0)).status, 200); assert.equal(removed, 1);
++    await Suspension.create({ user: users[1]._id, reason: 'Test restriction', suspendedBy: users[2]._id });
++    assert.equal((await call('PUT', route, 1, { reaction: 'like' })).status, 403);
++    await Post.updateOne({ _id: postId }, { $set: { status: 'hidden' } });
++    assert.equal((await call('PUT', route, 0, { reaction: 'love' })).status, 404);
++    assert.equal((await call('DELETE', `/posts/${postId}`, 0)).status, 200);
++    assert.equal(await Reaction.countDocuments({ post: postId }), 0);
++  } finally {
++    if (server) await new Promise(resolve => server.close(resolve));
++    await mongoose.disconnect(); await mongo.stop();
++  }
++});
+-- 
+2.50.1.windows.1
+

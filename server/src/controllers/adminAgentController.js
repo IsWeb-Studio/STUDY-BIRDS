@@ -1,7 +1,5 @@
 const { knowledgeLinkFields } = require('../utils/knowledgeLinks');
 const mongoose = require('mongoose');
-const { notifySupport } = require('../utils/supportNotifications');
-const { supportActor } = require('../utils/supportActor');
 const User = require("../models/User");
 const StudentProfile = require("../models/StudentProfile");
 const AgentStudent = require("../models/AgentStudent");
@@ -254,7 +252,7 @@ const reviewVerificationDocumentAdmin = asyncHandler(async (req, res) => {
 });
 
 const getSupportTicketsAdmin = asyncHandler(async (req, res) => {
-  const tickets = await SupportTicket.find(await require('../utils/studentSupportTeam').ticketScope(req.user))
+  const tickets = await SupportTicket.find()
     .populate("user", "name email role")
     .populate("agent", "name email role")
     .populate("assignedTo", "name email employeeRole")
@@ -278,19 +276,23 @@ const replySupportTicketAdmin = asyncHandler(async (req, res) => {
   }
 
   const message = String(req.body.message || "").trim();
-  if (!message || message.length > 10000) {
+  if (!message) {
     res.status(400);
     throw new Error("Reply message is required");
   }
 
   const status=req.body.status || 'answered';
   if(!['open','in-progress','answered','closed'].includes(status))return res.status(400).json({message:'حالة التذكرة غير صالحة'});
-  const actor = supportActor(ticket._id, message, status, req.body.crmActor) || { displayName: req.user.name, source: 'website' };
   // Append atomically so two staff replies cannot overwrite each other.
-  const updated=await SupportTicket.findByIdAndUpdate(ticket._id,{$set:{status},$push:{replies:{message,fromRole:'admin',user:req.user._id,...actor}},$inc:{__v:1}},{new:true,runValidators:true});
+  const updated=await SupportTicket.findByIdAndUpdate(ticket._id,{$set:{status},$push:{replies:{message,fromRole:'admin',user:req.user._id}},$inc:{__v:1}},{new:true,runValidators:true});
   if(!updated)return res.status(404).json({message:'التذكرة غير موجودة'});
 
-  await notifySupport(updated, { recipient: 'owner', title: 'رد جديد على تذكرة الدعم', message: `وصل ردٌّ من فريق COVEY على تذكرتك "${ticket.subject}".` });
+  await Notification.create({
+    user: ticket.user || ticket.agent,
+    title: "رد جديد على تذكرة الدعم",
+    message: `وصل ردٌّ من فريق COVEY على تذكرة الدعم الخاصة بك "${ticket.subject}". افتح التذكرة للاطلاع على الرد.`,
+    type: "info",
+  });
 
   res.json(updated);
 });
@@ -306,15 +308,11 @@ const assignSupportTicketAdmin = asyncHandler(async (req, res) => {
     if (!assignee?.isActive || !hasSection(assignee, 'support')) {
       return res.status(400).json({ message: 'اختر موظف دعم مخوّلًا ونشطًا' });
     }
-    if (ticket.requesterRole === 'student' && !(await require('../utils/studentSupportTeam').membersFor(ticket.user)).some(member => String(member._id) === String(assignedTo))) {
-      return res.status(400).json({ message: 'Choose a member of this student’s team' });
-    }
     ticket.assignedTo = assignee._id;
   } else {
     ticket.assignedTo = null;
   }
   await ticket.save();
-  if (ticket.assignedTo) await notifySupport(ticket, { recipient: 'staff', title: 'تم إسناد تذكرة إليك', message: `أُسندت إليك التذكرة: ${ticket.subject}` });
   res.json(ticket);
 });
 

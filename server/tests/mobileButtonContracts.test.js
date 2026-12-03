@@ -1,17 +1,13 @@
-process.env.CLOUDINARY_CLOUD_NAME = 'test';
-process.env.CLOUDINARY_API_KEY = 'synthetic-key';
-process.env.CLOUDINARY_API_SECRET = 'synthetic-secret';
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('node:path');
 const mongoose = require('mongoose');
 const jwt = require('jsonwebtoken');
-const { MongoMemoryReplSet } = require(path.join(process.env.STUDY_BIRDS_TEST_TOOLS, 'node_modules/mongodb-memory-server-core'));
+const { MongoMemoryServer } = require(path.join(process.env.STUDY_BIRDS_TEST_TOOLS, 'node_modules/mongodb-memory-server-core'));
 
 test('mobile buttons reach actual routes and preserve account ownership', async () => {
-  process.env.CLOUDINARY_CLOUD_NAME = 'test';
   process.env.JWT_SECRET = 'isolated-button-contract-test';
-  const mongo = await MongoMemoryReplSet.create({ replSet: { count: 1, storageEngine: 'wiredTiger', ip: '127.0.0.1' } });
+  const mongo = await MongoMemoryServer.create({ instance: { ip: '127.0.0.1' } });
   let server;
   try {
     await mongoose.connect(mongo.getUri());
@@ -83,15 +79,10 @@ test('mobile buttons reach actual routes and preserve account ownership', async 
     };
     const imageUrl = `https://res.cloudinary.com/test/image/upload/v1/story-images/${users[0]._id}/photo.jpg`;
     const photo = await Story.create({ author: users[0]._id, operationId: 'photo-button-test', imageUrl, expiresAt: new Date(Date.now() + 60000) });
-    assert.equal((await call('DELETE', `/stories/${photo._id}`)).status, 200);
-    const maintenance = require('../src/utils/mediaMaintenance');
-    await maintenance.runMaintenance();
-    const Job = require('../src/models/MaintenanceJob');
-    assert.equal(await Job.countDocuments({kind:'media', attempts:1}), 1);
-    await Job.updateMany({kind:'media'}, {$set:{dueAt:new Date()}});
+    assert.equal((await call('DELETE', `/stories/${photo._id}`)).status, 500);
+    assert.ok((await Story.findById(photo._id)).imageUrl);
     failStorage = false;
     assert.equal((await call('DELETE', `/stories/${photo._id}`)).status, 200);
-    await maintenance.runMaintenance();
     assert.equal(destroyed, 1); assert.equal((await Story.findById(photo._id)).imageUrl, '');
   } finally {
     if (server) await new Promise(resolve => server.close(resolve));

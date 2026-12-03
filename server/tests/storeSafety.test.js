@@ -1,6 +1,3 @@
-process.env.CLOUDINARY_CLOUD_NAME = 'test';
-process.env.CLOUDINARY_API_KEY = 'synthetic-key';
-process.env.CLOUDINARY_API_SECRET = 'synthetic-secret';
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('node:path');
@@ -27,13 +24,11 @@ test('store safety: ownership verification, durable deletion, storage retry and 
     const User = require('../src/models/User');
     const Post = require('../src/models/CommunityPost');
     const Comment = require('../src/models/CommunityComment');
-    const Job = require('../src/models/MaintenanceJob');
+    const Job = require('../src/models/AccountDeletionJob');
     const { EmailCode, Session, Message } = require('../src/models/MobileWorkspace');
     const Document = require('../src/models/Document');
     const Invoice = require('../src/models/Invoice');
-    const { processAccountDeletion } = require('../src/utils/accountDeletion');
-    require('../src/config/cloudinary').ensureCloudinaryConfigured = () => {};
-    const { runMaintenance } = require('../src/utils/mediaMaintenance');
+    const { processDeletion } = require('../src/utils/accountDeletion');
     const [alice, bob, third] = await User.create([
       { name: 'Alice', email: 'alice@example.test', role: 'student', authProvider: 'google' },
       { name: 'Bob', email: 'bob@example.test', role: 'student', password: 'StrongPass!123' },
@@ -88,19 +83,22 @@ test('store safety: ownership verification, durable deletion, storage retry and 
     assert.equal((await call('/auth/account-deletion/confirm', { method: 'POST', body: { email: alice.email, code } })).status, 202);
     assert.equal((await User.findById(alice._id)).isActive, false);
     assert.equal((await call('/auth/me', { user: alice })).status, 403);
-    const job = await Job.findOne({ owner: alice._id, kind: 'account' });
-    assert.ok(job);
+    const job = await Job.findOne({ user: alice._id });
     cloudinary.uploader.destroy = async () => { throw new Error('Synthetic storage outage'); };
-    await processAccountDeletion(alice._id);
-    await runMaintenance();
-    assert.ok(await Job.countDocuments({ kind: 'media', attempts: 1 }));
+    await assert.rejects(() => processDeletion(job));
+    assert.ok(await Job.exists({ _id: job._id }));
+    assert.ok((await Job.findById(job._id)).snapshot.assets.length);
     const deletedAssets = [];
     cloudinary.uploader.destroy = async (id, options) => { deletedAssets.push({ id, options }); return { result: 'ok' }; };
+    mailer.isMailerConfigured = () => true;
+    mailer.sendContactEmail = async () => { throw new Error('Synthetic email outage'); };
+    await assert.rejects(() => processDeletion(Job.hydrate(job.toObject())));
+    assert.equal((await Job.findById(job._id)).state, 'complete');
     const replacement = await User.create({ name: 'Replacement', email: alice.email, role: 'student' });
     const EmailDelivery = require('../src/models/EmailDelivery');
     await EmailDelivery.create({ key: 'replacement-message', to: alice.email, subject: 'New account', text: 'Keep this' });
-    await Job.updateMany({kind:'media'}, {$set:{dueAt:new Date()}});
-    await runMaintenance();
+    mailer.sendContactEmail = async () => {};
+    await processDeletion(await Job.findById(job._id));
     assert.ok(await User.exists({ _id: replacement._id }));
     assert.equal(await EmailDelivery.countDocuments({ key: 'replacement-message' }), 1);
     assert.equal(await User.exists({ _id: alice._id }), null);
@@ -125,8 +123,8 @@ test('store safety: ownership verification, durable deletion, storage retry and 
     assert.ok(await Post.exists({ _id: otherPost._id }));
     const retained = await Invoice.findById(invoice._id).lean();
     assert.equal(retained.amount, 123);
-    assert.equal(String(retained.student), String(alice._id), 'retain accounting audit identity');
-    assert.match(retained.description, /financial record/);
+    assert.equal(retained.student, undefined);
+    assert.equal(retained.description, 'Retained accounting record');
     assert.equal(await Job.countDocuments(), 0);
   } finally {
     cloudinary.uploader.destroy = oldDestroy;

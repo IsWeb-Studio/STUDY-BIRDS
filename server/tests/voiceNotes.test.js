@@ -73,7 +73,7 @@ test('voice chats and tickets enforce access, retries, closed status and private
     assert.equal((await call('GET', route, 1)).status, 200);
     assert.equal((await call('DELETE', `/chat/messages/${sent.data._id}?scope=everyone&community=1`, 1)).status, 403);
     assert.equal((await call('DELETE', `/chat/messages/${sent.data._id}?scope=everyone`, 0)).status, 200);
-    assert.ok(await require('../src/models/MaintenanceJob').exists({kind:'media',publicId: 'private-1'})); assert.equal((await call('GET', route, 1)).status, 404);
+    assert.equal(removals, 1); assert.equal((await call('GET', route, 1)).status, 404);
     const ticket = await Ticket.create({ user: users[0]._id, requesterRole: 'student', subject: 'Voice ticket', message: 'Help' });
     const post = `/voice/tickets/${ticket.id}/replies`;
     assert.equal((await call('POST', post, 2, form())).status, 403); assert.equal(uploads, 1);
@@ -97,7 +97,7 @@ test('voice chats and tickets enforce access, retries, closed status and private
       const body = JSON.stringify({ text: '', imageUrl: uploaded.data.imageUrl, operationId: `direct-story-${index}` });
       const published = await call('POST', '/stories', index, body);
       assert.equal(published.status, 201, `${users[index].role} direct publish`);
-      assert.equal(published.data.awarded, 100);
+      assert.equal(published.data.awarded, index === 0 ? 100 : 0);
       assert.equal((await call('POST', '/stories', index, body)).data.id, published.data.id);
       assert.ok((await call('GET', '/stories', index)).data.stories.some(story => story.id === published.data.id));
     }

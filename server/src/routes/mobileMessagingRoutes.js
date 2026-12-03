@@ -10,28 +10,26 @@ const { Message } = require('../models/MobileWorkspace');
 const sse = require('../utils/sseClients');
 const ChatPreference = require('../models/ChatPreference');
 const { blockedIds, isBlocked } = require('../utils/userBlocks');
+const chatImages = require('../utils/chatImages');
 const voiceNotes = require('../utils/voiceNotes');
 const voiceUpload = require('../middleware/voiceUpload');
-const chatImages = require('../utils/chatImages');
 const upload = require('../middleware/uploadMiddleware');
 const { rateLimit } = require('express-rate-limit');
 const router = express.Router();
 const SupportTeam = require('../models/StudentSupportTeam');
+const { membersFor } = require('../controllers/studentSupportTeamController');
 router.use(protect);
-const { membersFor, staffQuery } = require('../utils/studentSupportTeam');
 
 async function contactFilter(user) {
-  if (user.role === 'admin') {
-    const students=await SupportTeam.distinct('student',{$or:[{members:user._id},{crmAdvisor:user._id}]});
-    return {isActive:true,_id:{$ne:user._id},$or:[{role:{$ne:'student'}},{_id:{$in:students}}]};
-  }
+  const excluded = await blockedIds(user._id);
+  if (user.role === 'admin') return { isActive: true, _id: { $ne: user._id, $nin: excluded } };
   const ids = [];
   if (user.role === 'parent') {
     const links = await ParentLink.find({ parent: user._id, status: 'approved' }).select('student').lean();
     ids.push(...links.map(link => link.student));
   }
   if (user.role === 'student') {
-    ids.push(...(await membersFor(user._id)).map(member=>member._id));
+    ids.push(...(await membersFor(user._id)).map(member => member._id));
     const links = await ParentLink.find({ student: user._id, status: 'approved' }).select('parent').lean();
     ids.push(...links.map(link => link.parent));
     const universities = await Application.distinct('university', { student: user._id });
@@ -41,25 +39,18 @@ async function contactFilter(user) {
   if (user.role === 'university' && user.linkedUniversity) {
     ids.push(...await Application.distinct('student', { university: user.linkedUniversity }));
   }
-  if(user.role==='employee'&&user.isActive!==false&&user.permissions?.includes('support'))ids.push(...await SupportTeam.distinct('student',{$or:[{members:user._id},{crmAdvisor:user._id}]}));
-  return { isActive: true, _id: { $ne: user._id }, $or: [...(user.role === 'student' ? [{ role: 'student' }] : [{role:'admin'}]), { _id: { $in: ids } }] };
+  if (user.role === 'employee' && user.permissions?.includes('support')) ids.push(...await SupportTeam.distinct('student', { $or: [{ members: user._id }, { crmAdvisor: user._id }] }));
+  return { isActive: true, _id: { $ne: user._id, $nin: excluded }, $or: [{ role: 'admin' }, ...(user.role === 'student' ? [{ role: 'student' }] : []), { _id: { $in: ids } }] };
 }
 async function requireContact(user, recipient, res) {
-  if (mongoose.isValidObjectId(recipient) && await isBlocked(user._id, recipient)) { res.status(403); throw new Error('Contact unavailable'); }
   if (!mongoose.isValidObjectId(recipient)) { res.status(400); throw new Error('Invalid recipient'); }
-  const target=await User.findOne({_id:recipient,isActive:true}).select('_id name role avatar');
-  const student=user.role==='student'?user:(target?.role==='student'?target:null);
-  const staff=user.role==='student'?target:user;
-  if(student&&['admin','employee'].includes(staff?.role)){
-    if((await membersFor(student._id)).some(member=>String(member._id)===String(staff._id)))return target;
-    res.status(403);throw new Error('This support contact is not assigned to this student');
-  }
-  // These role combinations are already permitted by contactFilter; avoid
-  // loading parent links and applications on every message/read/poll request.
-  if (['admin', 'student'].includes(user.role)) {
-    const direct = target;
-    if (direct && String(direct._id) !== String(user._id) &&
-        (user.role === 'admin' || ['student', 'admin'].includes(direct.role))) return direct;
+  if (await isBlocked(user._id, recipient)) { res.status(403); throw new Error('This contact is unavailable'); }
+  const target = await User.findOne({ _id: recipient, isActive: true }).select('_id name role avatar');
+  const student = user.role === 'student' ? user : target?.role === 'student' ? target : null;
+  const staff = user.role === 'student' ? target : user;
+  if (student && ['admin', 'employee'].includes(staff?.role)) {
+    if ((await membersFor(student._id)).some(member => String(member._id) === String(staff._id))) return target;
+    res.status(403); throw new Error('This support contact is not assigned to this student');
   }
   const filter = await contactFilter(user);
   const contact = await User.findOne({ $and: [filter, { _id: recipient }] }).select('_id name role avatar');
@@ -67,10 +58,10 @@ async function requireContact(user, recipient, res) {
   return contact;
 }
 router.get('/contacts', run(async (req, res) => {
-  if(req.query.supportTeam==='true'){
-    if(req.user.role!=='student')return res.status(403).json({message:'Students only'});
-    const members=await membersFor(req.user._id);
-    return res.set('Cache-Control','no-store').json(await User.find({...staffQuery,_id:{$in:members.map(m=>m._id)}}).select('_id name role avatar').sort({name:1}).lean());
+  if (req.query.supportTeam === 'true') {
+    if (req.user.role !== 'student') return res.status(403).json({ message: 'Students only' });
+    const members = await membersFor(req.user._id);
+    return res.set('Cache-Control', 'no-store').json(await User.find({ _id: { $in: members.map(member => member._id) } }).select('_id name role avatar').sort({ name: 1 }).lean());
   }
   res.json(await User.find(await contactFilter(req.user)).select('name role avatar').sort({ name: 1 }).limit(200).lean());
 }));
@@ -84,9 +75,9 @@ function present(message) {
   return { _id: message._id, sender: message.sender, recipient: message.recipient,
     body: message.deletedAt ? '' : message.body || '', createdAt: message.createdAt,
     readAt: message.readAt, deletedAt: message.deletedAt,
+    imagePath: !message.deletedAt && message.image?.publicId ? `/mobile-workspace/messages/${message._id}/image` : null,
     audioPath: !message.deletedAt && message.audio?.publicId ? `/mobile-workspace/messages/${message._id}/audio` : null,
-    audioDuration: message.audio?.duration || null,
-    imagePath: !message.deletedAt && message.image?.publicId ? `/mobile-workspace/messages/${message._id}/image` : null };
+    audioDuration: !message.deletedAt && message.audio?.publicId ? message.audio.duration : null };
 }
 async function threadFilter(user, contact) {
   const pref = await ChatPreference.findOne({ user, contact }).lean();
@@ -117,7 +108,8 @@ router.get('/conversations', run(async (req, res) => {
   const exclusions = prefs.filter(p => p.clearedAt).map(p => ({ $and: [
     { createdAt: { $lte: p.clearedAt } }, { $or: [{ sender: p.contact }, { recipient: p.contact }] },
   ] }));
-  const match = { ...visible(req.user._id), ...(exclusions.length ? { $nor: exclusions } : {}),
+  const blocked = await blockedIds(req.user._id);
+  const match = { ...visible(req.user._id), sender: { $nin: blocked }, recipient: { $nin: blocked }, ...(exclusions.length ? { $nor: exclusions } : {}),
     $or: [{ sender: req.user._id }, { recipient: req.user._id }] };
   const activeContact = [
     { $lookup: { from: User.collection.name, localField: '_id', foreignField: '_id',
@@ -188,12 +180,10 @@ router.get('/messages', run(async (req, res) => {
   res.set('Cache-Control', 'no-store').json(rows.reverse().map(present));
 }));
 async function saveMessage(req, res, image, audio) {
+  const contact = await requireContact(req.user, req.body.recipient, res);
   const body = req.body.body ?? '';
-  if (typeof body !== 'string' || body.length > 4000 || (!body.trim() && !image && !audio)) fail(400, 'Message must contain text or an image');
-  const [contact, recent] = await Promise.all([
-    requireContact(req.user, req.body.recipient, res),
-    Message.countDocuments({ sender: req.user._id, createdAt: { $gt: new Date(Date.now() - 60000) } }),
-  ]);
+  if (typeof body !== 'string' || body.length > 4000 || (!body.trim() && !image && !audio)) fail(400, 'Message must contain text or an attachment');
+  const recent = await Message.countDocuments({ sender: req.user._id, createdAt: { $gt: new Date(Date.now() - 60000) } });
   if (recent >= 30) fail(429, 'Too many messages. Please wait.');
   let message;
   try {
@@ -267,8 +257,7 @@ router.delete('/messages/:id', run(async (req, res) => {
   const { message, peer } = await permittedMessage(req, res);
   if (req.query.scope === 'everyone') {
     if (String(message.sender) !== String(req.user._id)) fail(403, 'Only the sender can unsend');
-    await require('../utils/mediaMaintenance').queueMedia(message.audio);
-    await require('../utils/mediaMaintenance').queueMedia(message.image);
+    await voiceNotes.removeVoice(message.audio);
     await Message.updateOne({ _id: message._id, sender: req.user._id }, { $set: { body: '', deletedAt: message.deletedAt || new Date() }, $unset: { image: 1, audio: 1 } });
     const data = present(await Message.findById(message._id).lean());
     sse.push(peer, 'message-updated', data); sse.push(req.user._id, 'message-updated', data);
@@ -282,10 +271,9 @@ router.post('/messages/read', run(async (req, res) => {
   await requireContact(req.user, req.body.sender, res);
   if (req.body.through && !mongoose.isValidObjectId(req.body.through)) fail(400, 'Invalid message');
   const filter = await threadFilter(req.user._id, req.body.sender);
-  const readAt = new Date();
-  const result = await Message.updateMany({ ...filter, sender: req.body.sender, recipient: req.user._id, readAt: null, deletedAt: null,
-    ...(req.body.through ? { _id: { $lte: req.body.through } } : {}) }, { $set: { readAt } });
-  if (result.modifiedCount) sse.push(req.body.sender, 'read', { contact: req.user._id, through: req.body.through || null, readAt });
+  await Message.updateMany({ ...filter, sender: req.body.sender, recipient: req.user._id, readAt: null, deletedAt: null,
+    ...(req.body.through ? { _id: { $lte: req.body.through } } : {}) }, { $set: { readAt: new Date() } });
+  sse.push(req.body.sender, 'read', { contact: req.user._id });
   res.json({ read: true });
 }));
 // GET /api/messaging/events — SSE stream for real-time message delivery

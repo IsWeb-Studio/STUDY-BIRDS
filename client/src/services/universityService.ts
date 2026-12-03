@@ -2,7 +2,6 @@ import { api } from "../lib/api";
 import type { Country, PaginatedResponse, University } from "../types";
 
 type UniversityPayload = {
-  expectedVersion?: number;
   name?: string;
   country?: string;
   city?: string;
@@ -26,10 +25,6 @@ export const universityService = {
     const { data } = await api.get<Country[]>("/universities/available-countries");
     return data;
   },
-  getOptions: async () => {
-    const { data } = await api.get<University[]>("/universities", { params: { options: true } });
-    return data;
-  },
   getAll: async (params?: { country?: string; featured?: boolean; page?: number; limit?: number; paginate?: boolean }) => {
     const { data } = await api.get<University[] | PaginatedResponse<University>>("/universities", { params });
     return data;
@@ -46,8 +41,8 @@ export const universityService = {
     const { data } = await api.put<University>(`/universities/${id}`, payload);
     return data;
   },
-  remove: async (id: string, expectedVersion?: number) => {
-    const { data } = await api.delete(`/universities/${id}`, { data: { expectedVersion } });
+  remove: async (id: string) => {
+    const { data } = await api.delete(`/universities/${id}`);
     return data;
   },
   uploadImages: async (files: File[]) => {

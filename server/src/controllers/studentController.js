@@ -1,10 +1,8 @@
 const { studentJourneys } = require('../utils/studentJourney');
-const { notifySupport } = require('../utils/supportNotifications');
 const mongoose = require('mongoose');
 const { uploadPrivateDocument } = require('../utils/privateDocumentStorage');
 const { studentNextAction } = require("../utils/studentNextAction");
 const StudentProfile = require("../models/StudentProfile");
-const { ensurePassportIdentity } = require('../utils/passportIdentity');
 const Document = require("../models/Document");
 const Application = require("../models/Application");
 const AgencyRequest = require("../models/AgencyRequest");
@@ -33,7 +31,6 @@ const {
 } = require("../utils/hydrateApplications");
 
 const STUDENT_SUPPORT_CATEGORIES = [
-  "technical-issue",
   "documents",
   "application-status",
   "payment",
@@ -87,7 +84,6 @@ const STUDENT_DASHBOARD_STAGES = [
 ];
 
 const getProfile = asyncHandler(async (req, res) => {
-  await ensurePassportIdentity(req.user._id);
   const profile = await StudentProfile.findOne({ user: req.user._id }).populate(
     "user",
     "-password"
@@ -102,6 +98,8 @@ const updateProfile = asyncHandler(async (req, res) => {
     email,
     phone,
     englishFullName,
+    passportNumber,
+    dateOfBirth,
     nationality,
     currentEducation,
     currentEducationLevel,
@@ -142,6 +140,8 @@ const updateProfile = asyncHandler(async (req, res) => {
   const profilePayload = {
     phone,
     englishFullName: String(englishFullName || "").trim(),
+    passportNumber: String(passportNumber || "").trim(),
+    dateOfBirth,
     nationality,
     currentEducation,
     currentEducationLevel: String(currentEducationLevel || "").trim(),
@@ -223,13 +223,6 @@ const uploadDocument = asyncHandler(async (req, res) => {
   });
 
   const response = (await Document.findById(document._id).lean());
-  // Older uploads may have no OCR metadata. Attach it once to the same
-  // server-hashed file; never replace an existing extraction on a retry.
-  if (passportReview && !response.passportReview) {
-    await Document.updateOne({ _id: document._id, passportReview: null }, { $set: { passportReview } });
-    response.passportReview = (await Document.findById(document._id).lean()).passportReview;
-  }
-  if (response.type === 'passport') await ensurePassportIdentity(req.user._id);
   delete response.storage;
   res.status(reused ? 200 : 201).json({ ...Document.clientView(response), reused, statusInfo: documentStatusInfo(response) });
 });
@@ -463,7 +456,6 @@ const getStudentSupportTickets = asyncHandler(async (req, res) => {
     $or: [{ user: req.user._id }, { agent: req.user._id }],
   })
     .populate("replies.user", "name email role")
-    .populate("assignedTo", "name")
     .sort({ updatedAt: -1 });
 
   res.json(
@@ -476,7 +468,7 @@ const getStudentSupportTickets = asyncHandler(async (req, res) => {
 const createStudentSupportTicket = asyncHandler(async (req, res) => {
   const { subject, message, category } = req.body;
 
-  if (typeof subject !== 'string' || !subject.trim() || subject.length > 200 || typeof message !== 'string' || !message.trim() || message.length > 10000) {
+  if (!subject || !message) {
     res.status(400);
     throw new Error("Subject and message are required");
   }
@@ -520,7 +512,6 @@ const createStudentSupportTicket = asyncHandler(async (req, res) => {
 
   const result = ticket.toObject();
   delete result.attachmentStorage;
-  await notifySupport(ticket, { recipient: 'staff', title: 'تذكرة دعم جديدة', message: `تذكرة جديدة: ${ticket.subject}` });
   res.status(201).json(result);
 });
 
@@ -866,16 +857,13 @@ const replyStudentSupportTicket = asyncHandler(async (req, res) => {
   }
 
   const message = String(req.body.message || '').trim();
-  if (!message || message.length > 10000) return res.status(400).json({ message: 'Reply message is required (maximum 10000 characters)' });
+  if (!message) return res.status(400).json({ message: 'Reply message is required' });
 
-  const updated = await SupportTicket.findOneAndUpdate(
-    { _id: ticket._id, status: { $ne: 'closed' }, $or: [{ user: req.user._id }, { agent: req.user._id }] },
-    { $push: { replies: { message, fromRole: 'student', user: req.user._id, displayName: req.user.name } }, $set: { status: 'open' }, $inc: { __v: 1 } },
-    { new: true, runValidators: true }
-  );
-  if (!updated) return res.status(409).json({ message: 'تغيرت التذكرة أو أُغلقت؛ حدّث الصفحة.' });
-  await notifySupport(updated, { recipient: 'staff', title: 'رد جديد من الطالب', message: `رد جديد على التذكرة: ${ticket.subject}` });
-  res.json(updated);
+  ticket.replies.push({ message, fromRole: 'student', user: req.user._id });
+  ticket.status = 'open';
+  await ticket.save();
+
+  res.json(ticket);
 });
 
 module.exports = {

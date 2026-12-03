@@ -25,16 +25,11 @@
   Users,
   Users2,
   Video,
-  PanelLeftOpen,
   Image,
 } from "lucide-react";
-import { Suspense, useEffect, useState } from "react";
-import { ContentLoading } from '../components/ContentLoading';
-import { DashboardDataBoundary } from '../components/dashboard/DashboardDataBoundary';
 import { Outlet, useLocation } from "react-router-dom";
 import { Navbar } from "../components/Navbar";
-import { DashboardSidebar } from "../components/dashboard/DashboardSidebar";
-import { StaffUnreadPanel } from "../components/admin/StaffUnreadPanel";
+import { DashboardBottomNav } from "../components/dashboard/DashboardBottomNav";
 import { Seo } from "../components/seo/Seo";
 import { useAuth } from "../hooks/useAuth";
 import { useLanguage } from "../hooks/useLanguage";
@@ -43,18 +38,6 @@ import { dt } from "../utils/dashboardTranslations";
 import { employeeSections } from "../utils/employeeAccess";
 
 export const DashboardLayout = () => {
-  const [sidebarOpen, setSidebarOpen] = useState(() => {
-    if (window.matchMedia("(max-width: 1023px)").matches) return false;
-    try { return localStorage.getItem("dashboard-sidebar") !== "closed"; } catch { return true; }
-  });
-  useEffect(() => {
-    const desktop = window.matchMedia("(min-width: 1024px)");
-    const handleResize = () => {
-      if (!desktop.matches) setSidebarOpen(false);
-    };
-    desktop.addEventListener("change", handleResize);
-    return () => desktop.removeEventListener("change", handleResize);
-  }, []);
   const { user } = useAuth();
   const { t, language } = useLanguage();
   const location = useLocation();
@@ -125,7 +108,7 @@ export const DashboardLayout = () => {
     { label: language === "ar" ? "وصول الطلاب" : "Student Arrivals", href: "/admin/student-arrivals", icon: Compass, description: language === "ar" ? "تنسيق الوصول والسكن والخدمات المساندة." : "Coordinate student arrival, housing, and support services." },
     { label: language === "ar" ? "دعم الطلاب" : "Student Support", href: "/admin/support-tickets", icon: HelpCircle, description: language === "ar" ? "الرد على تذاكر الدعم القادمة من الطلاب." : "Respond to student support conversations." },
     { label: language === "ar" ? "طلبات الخدمات" : "Service Requests", href: "/admin/service-requests", icon: HelpCircle, description: language === "ar" ? "متابعة طلبات الخدمات المقدمة من الطلاب وتحديث حالاتها." : "Track and update student service requests." },
-    { label: language === "ar" ? "إشعارات التطبيق" : "App Notifications", href: "/admin/student-notifications", icon: Bell, description: language === "ar" ? "إرسال إعلان عام ومتابعة إشعارات المستخدمين." : "Send app-wide announcements and review user notifications." },
+    { label: language === "ar" ? "إشعارات الطلاب" : "Student Notifications", href: "/admin/student-notifications", icon: Bell, description: language === "ar" ? "متابعة التنبيهات والإشعارات المرسلة للطلاب." : "Track notifications sent to students." },
     { label: language === "ar" ? "مفضلة الطلاب" : "Student Favorites", href: "/admin/student-favorites", icon: Layers3, description: language === "ar" ? "تحليل اهتمامات الطلاب المحفوظة." : "Review saved universities and programs across students." },
     { label: language === "ar" ? "دليل الطالب" : "Student Resources", href: "/admin/knowledge-base", icon: NotebookText, description: language === "ar" ? "إدارة نفس مواد دليل الطالب والموارد." : "Manage the same student resources and guide content." },
     { label: language === "ar" ? "اختبار التوجيه" : "Student Orientation", href: "/admin/student-orientation-results", icon: ScrollText, description: language === "ar" ? "عرض نتائج اختبار التوجيه للطلاب." : "Review student orientation test outcomes." },
@@ -209,44 +192,11 @@ export const DashboardLayout = () => {
   const navigationLinks = [...groupedSidebarLinks, ...sidebarLinks.filter((link) => !groupedSidebarLinks.some((item) => item.href === link.href))];
   const activeSection = sidebarLinks.filter((link) => location.pathname === link.href || location.pathname.startsWith(`${link.href}/`)).sort((a, b) => b.href.length - a.href.length)[0];
 
-  const sidebarSectionLabel =
-    user?.role === "admin"
-      ? dt(language, "controlCenter")
-      : isPartner
-        ? (language === "ar" ? "بوابة الوكيل" : "Agent Hub")
-        : isParent
-          ? (language === "ar" ? "بوابة ولي الأمر" : "Parent Hub")
-          : isUniversity
-            ? (language === "ar" ? "بوابة الجامعة" : "University Hub")
-            : dt(language, "profileHub");
-
-  const sidebarTitle =
-    user?.role === "admin"
-      ? dt(language, "adminTitle")
-      : isPartner
-        ? (language === "ar" ? "لوحة الوكيل" : "Agent Dashboard")
-        : isParent
-          ? (language === "ar" ? "لوحة ولي الأمر" : "Parent Dashboard")
-          : isUniversity
-            ? (language === "ar" ? "لوحة الجامعة" : "University Dashboard")
-            : (language === "ar" ? "لوحة الطالب" : "Student Dashboard");
-
-  const sidebarSubtitle =
-    user?.role === "admin"
-      ? dt(language, "manageUsersContent")
-      : isPartner
-        ? (language === "ar" ? "إدارة الطلاب والعمولات والتوثيق من مكان واحد." : "Manage students, earnings, and verification from one workspace.")
-        : isParent
-          ? (language === "ar" ? "تابع رحلة أبنائك الدراسية من مكان واحد." : "Follow your children's study journey from one workspace.")
-          : isUniversity
-            ? (language === "ar" ? "راجع الطلبات المرسلة لجامعتكم وحدّث حالتها." : "Review applications sent to your university and update their status.")
-            : (language === "ar" ? "تابع التقديم والمستندات والإشعارات والدعم من مساحة واحدة." : "Track applications, documents, notifications, and support from one workspace.");
-
   const seoTitle =
     user?.role === "admin"
       ? seoText(language, "Admin Dashboard", "لوحة الإدارة")
       : isPartner
-        ? seoText(language, "Agent Dashboard", "لوحة وكيل Study Birds")
+        ? seoText(language, "Agent Dashboard", "لوحة وكيل COVEY")
         : isParent
           ? seoText(language, "Parent Dashboard", "لوحة ولي الأمر")
           : isUniversity
@@ -255,46 +205,26 @@ export const DashboardLayout = () => {
 
   const seoDescription =
     user?.role === "admin"
-      ? seoText(language, "Private admin workspace for Study Birds.", "مساحة إدارية خاصة لمنصة Study Birds.")
+      ? seoText(language, "Private admin workspace for COVEY.", "مساحة إدارية خاصة لمنصة COVEY.")
       : isPartner
-        ? seoText(language, "Private agent workspace for Study Birds.", "مساحة وكيل خاصة داخل Study Birds.")
+        ? seoText(language, "Private agent workspace for COVEY.", "مساحة وكيل خاصة داخل COVEY.")
         : isParent
-          ? seoText(language, "Private parent workspace for Study Birds.", "مساحة خاصة لولي الأمر داخل Study Birds.")
+          ? seoText(language, "Private parent workspace for COVEY.", "مساحة خاصة لولي الأمر داخل COVEY.")
           : isUniversity
-            ? seoText(language, "Private university workspace for Study Birds.", "مساحة خاصة للجامعة داخل Study Birds.")
-            : seoText(language, "Private student workspace for Study Birds.", "مساحة خاصة للطالب داخل Study Birds.");
+            ? seoText(language, "Private university workspace for COVEY.", "مساحة خاصة للجامعة داخل COVEY.")
+            : seoText(language, "Private student workspace for COVEY.", "مساحة خاصة للطالب داخل COVEY.");
 
   return (
-    <div className={`dashboard-workspace min-h-screen bg-slate-50 ${['admin','employee'].includes(user?.role || '') ? 'admin-workspace' : ''}`}>
+    <div className="dashboard-workspace min-h-screen bg-slate-50">
       <Seo title={user?.role === "employee" ? seoText(language, "Employee Dashboard", "لوحة الموظف") : seoTitle} description={seoDescription} noIndex />
       <Navbar />
-      <main className="mx-auto w-full max-w-[1800px] px-4 py-6 sm:px-6 lg:px-8">
+      <main className="mx-auto w-full max-w-[1800px] px-4 pt-6 pb-[calc(8rem+env(safe-area-inset-bottom))] sm:px-6 lg:px-8">
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-2 text-xs text-slate-500"><LayoutDashboard className="h-4 w-4 shrink-0" /><span>{language === "ar" ? "لوحة التحكم" : "Dashboard"}</span>{activeSection && <><span aria-hidden="true">/</span><span className="font-semibold text-slate-800">{activeSection.label}</span></>}</div>
-        {!sidebarOpen && <button type="button" aria-expanded={false} aria-controls="dashboard-navigation" aria-label={language === "ar" ? "إظهار القائمة الجانبية" : "Show sidebar"} title={language === "ar" ? "إظهار القائمة الجانبية" : "Show sidebar"} onClick={() => {
-          setSidebarOpen(true);
-          try { localStorage.setItem("dashboard-sidebar", "open"); } catch { /* Storage may be unavailable. */ }
-        }} className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 shadow-sm hover:bg-slate-50 focus-visible:ring-2 focus-visible:ring-blue-500">
-          <PanelLeftOpen className="h-4 w-4" aria-hidden="true" />
-        </button>}
         </div>
-        <div className={`grid items-start gap-6 ${sidebarOpen ? "lg:grid-cols-[260px_minmax(0,1fr)]" : "grid-cols-1"}`}>
-        <div id="dashboard-navigation" hidden={!sidebarOpen} className="dashboard-navigation max-h-[65vh] min-w-0 overflow-y-auto lg:sticky lg:top-4 lg:max-h-[calc(100vh-2rem)]">
-        <DashboardSidebar
-          links={navigationLinks}
-          onClose={() => {
-            setSidebarOpen(false);
-            try { localStorage.setItem("dashboard-sidebar", "closed"); } catch { /* Storage may be unavailable. */ }
-          }}
-          onNavigate={() => { if (window.matchMedia("(max-width: 1023px)").matches) setSidebarOpen(false); }}
-          sectionLabel={user?.role === "employee" ? (language === "ar" ? "أقسام العمل" : "Your sections") : sidebarSectionLabel}
-          title={user?.role === "employee" ? (language === "ar" ? "لوحة الموظف" : "Employee dashboard") : sidebarTitle}
-          subtitle={user?.role === "employee" ? (language === "ar" ? "الأقسام المسموح لك بإدارتها." : "The sections you are allowed to manage.") : sidebarSubtitle}
-        />
-        </div>
-        <div className="dashboard-content min-w-0"><StaffUnreadPanel key={location.pathname} /><Suspense fallback={<ContentLoading layout="cards" />}>{['admin','employee'].includes(user?.role || '') ? <DashboardDataBoundary key={location.pathname} route={location.pathname + location.search}><Outlet /></DashboardDataBoundary> : <Outlet />}</Suspense></div>
-        </div>
+        <div className="dashboard-content min-w-0"><Outlet /></div>
       </main>
+      <DashboardBottomNav links={navigationLinks} />
     </div>
   );
 };

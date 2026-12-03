@@ -11,6 +11,7 @@ const {
   issueTokenPair,
 } = require("../controllers/authController");
 const { sendCode, consume } = require("../utils/mobileEmailCodes");
+const { getEmailClient } = require('../utils/mailer');
 const sms = require("../utils/cashMisrSms");
 const router = express.Router();
 const fail = (res, status, message) => {
@@ -72,7 +73,7 @@ async function signIn(user, req, res) {
   if (!user || !user.isActive) fail(res, 401, "Unable to sign in");
   if (user.twoFactorEnabled) {
     if (!req.body.twoFactorCode) {
-      await sendCode(user, "login", res);
+      await sendCode(user, "login", res, getEmailClient(req));
       return res
         .status(428)
         .json({
@@ -85,7 +86,7 @@ async function signIn(user, req, res) {
   user.lastLoginAt = new Date();
   await user.save();
   res.json({
-    ...(await issueTokenPair(user)),
+    ...(await issueTokenPair(user, {}, req)),
     user: serializeUser(user),
   });
 }
@@ -317,12 +318,15 @@ router.post(
     legacyHeaders: false,
   }),
   run(async (req, res) => {
-    if (!phoneReady()) fail(res, 503, "Phone verification is not configured");
+    // Validate before checking provider readiness: a malformed request should be
+    // rejected on its own merits, and must not be able to probe which
+    // integrations this deployment has configured.
     if (
       typeof req.body.phone !== "string" ||
       !/^\+[1-9]\d{7,14}$/.test(req.body.phone)
     )
       fail(res, 400, "أدخل رقمًا دوليًا يبدأ بـ + ورمز الدولة");
+    if (!phoneReady()) fail(res, 503, "Phone verification is not configured");
     const key = `phone:${req.user._id}`;
     const existing = await Challenge.findOne({
       key,
@@ -438,7 +442,7 @@ router.post(
     const user = await User.findById(saved.user);
     if (!user?.isActive) fail(res, 401, "Unable to sign in");
     res.json({
-      ...(await issueTokenPair(user)),
+      ...(await issueTokenPair(user, {}, req)),
       user: serializeUser(user),
     });
   }),

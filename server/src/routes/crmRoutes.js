@@ -6,6 +6,7 @@ const run = require('../utils/asyncHandler');
 const { protect } = require('../middleware/authMiddleware');
 const { hasSection, requireSection } = require('../middleware/employeeAccess');
 const { accountPayload, safeAccount } = require('../utils/crmAccountPolicy');
+const { getEmailClient } = require('../utils/mailer');
 const router = express.Router();
 const fail = (status, message) => { throw Object.assign(new Error(message), {status}); };
 router.use(protect);
@@ -187,7 +188,7 @@ router.patch('/applications/:id',requireSection('applications'),run(async(req,re
   if(row.detailedStatus !== oldStatus){
     await require('../utils/journeyAutomation').onApplicationStatusChange(row.student,row.detailedStatus);
     await require('../models/Notification').create({user:row.student,...require('../constants/statusCatalog').applicationStatusNotice(row),link:'/student/applications'});
-    const populated=await Application.findById(row._id).populate('student','name email').populate('program','title');await require('../utils/applicationEmails').enqueueApplicationEmail(populated,'status');
+    const populated=await Application.findById(row._id).populate('student','name email').populate('program','title');await require('../utils/applicationEmails').enqueueApplicationEmail(populated,'status',getEmailClient(req));
   }
   res.json(row);
 }));

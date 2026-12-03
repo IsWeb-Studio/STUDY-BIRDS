@@ -8,15 +8,16 @@ function displayName(value) {
   return String(value ?? '');
 }
 
-function applicationEmail(application, kind = 'submitted') {
+function applicationEmail(application, kind = 'submitted', client = 'mobile') {
   const student = application.student;
   const program = application.program;
   const university = program?.university;
   if (!student?.email || !program) return null;
   const info = applicationStatusInfo(application);
   const title = kind === 'submitted' ? 'تم استلام طلب رحلتك الدراسية' : `تحديث رحلتك: ${info.ar.label}`;
+  const brand = client === 'web' ? 'Study Birds' : 'COVEY';
   const message = kind === 'submitted'
-    ? 'شكرًا لاختيارك COVEY. استلمنا طلبك بنجاح، وسيقوم فريقنا بمراجعته ومتابعة الخطوات القادمة معك.'
+    ? `شكرًا لاختيارك ${brand}. استلمنا طلبك بنجاح، وسيقوم فريقنا بمراجعته ومتابعة الخطوات القادمة معك.`
     : `${info.ar.meaning} ${info.ar.nextStep}`;
   const details = [
     ['اسم الطالب', student.name || application.applicantProfile?.name || 'الطالب'],
@@ -26,11 +27,11 @@ function applicationEmail(application, kind = 'submitted') {
     ...(university?.country ? [['الدولة', displayName(university.country.name || university.country)]] : []),
     ['حالة الطلب', info.ar.label],
   ];
-  const text = `مرحبًا ${student.name || 'بك'}،\n\n${message}\n\n${details.map(([key, value]) => `${key}: ${value}`).join('\n')}\n\nمتابعة الطلب: ${websiteOrigin()}/student/applications\nمع أطيب التحيات، فريق COVEY`;
+  const text = `مرحبًا ${student.name || 'بك'}،\n\n${message}\n\n${details.map(([key, value]) => `${key}: ${value}`).join('\n')}\n\nمتابعة الطلب: ${websiteOrigin()}/student/applications\nمع أطيب التحيات، فريق ${brand}`;
   return {
     key: `application:${application._id}:${kind}:${kind === 'submitted' ? 0 : application.statusTimeline?.length || 0}`,
-    to: student.email, subject: `COVEY — ${title}`, text,
-    emailContent: { title, bodyText: `مرحبًا ${student.name || 'بك'}،\n\n${message}`,
+    to: student.email, subject: `${brand} — ${title}`, text, client,
+    emailContent: { client, title, bodyText: `مرحبًا ${student.name || 'بك'}،\n\n${message}`,
       details, actionPath: '/student/applications', actionLabel: 'متابعة طلبي', preview: message },
   };
 }
@@ -51,7 +52,7 @@ async function deliverPendingEmails() {
         $inc: { attempts: 1 } }, { new: true, sort: { createdAt: 1 } });
       if (!row) break;
       try {
-        await sendContactEmail({ to: row.to, subject: row.subject, text: row.text,
+        await sendContactEmail({ to: row.to, subject: row.subject, text: row.text, client: row.client || 'mobile',
           emailContent: row.emailContent });
         await EmailDelivery.updateOne({ _id: row._id, attempts: row.attempts },
           { $set: { status: 'sent', sentAt: new Date() }, $unset: { lockedUntil: 1 } });
@@ -67,8 +68,8 @@ async function deliverPendingEmails() {
   } finally { draining = false; }
 }
 
-async function enqueueApplicationEmail(application, kind) {
-  const email = applicationEmail(application, kind);
+async function enqueueApplicationEmail(application, kind, client = 'mobile') {
+  const email = applicationEmail(application, kind, client);
   if (!email) return;
   try {
     await EmailDelivery.updateOne({ key: email.key }, { $setOnInsert: email }, { upsert: true });

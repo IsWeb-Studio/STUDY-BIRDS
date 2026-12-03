@@ -12,7 +12,9 @@ const {
   refresh,
   logout,
   deleteAccount,
-  requestAccountDeletion,
+  verifyAccountDeletion,
+  requestWebDeletion,
+  confirmWebDeletion,
 } = require("../controllers/authController");
 const { protect } = require("../middleware/authMiddleware");
 
@@ -33,6 +35,7 @@ router.post("/email-otp/request", requestEmailOtp);
 router.post("/email-otp/verify", verifyEmailOtp);
 router.get("/me", protect, me);
 router.patch('/me/profile', protect, require('../controllers/accountProfileController').updateName);
+router.post('/avatar', protect, require('../middleware/uploadMiddleware').single('file'), require('../controllers/accountProfileController').uploadAvatar);
 router.post("/change-password", protect, changePassword);
 router.post("/refresh", refresh);
 router.post("/logout", (req, res, next) => {
@@ -41,9 +44,8 @@ router.post("/logout", (req, res, next) => {
   next();
 }, logout);
 router.delete("/account", protect, deleteAccount);
-router.post('/account/verification', protect, requestAccountDeletion);
-router.post('/avatar', protect, require('../middleware/uploadMiddleware').single('file'), require('../controllers/avatarController'));
+router.post('/account/verification', protect, verifyAccountDeletion);
+router.post('/account-deletion/request', authAttempts, requestWebDeletion);
+router.post('/account-deletion/confirm', authAttempts, confirmWebDeletion);
 
-router.post('/account-deletion/request', authAttempts, require('../controllers/authController').requestWebDeletion);
-router.post('/account-deletion/confirm', authAttempts, require('../controllers/authController').confirmWebDeletion);
 module.exports = router;

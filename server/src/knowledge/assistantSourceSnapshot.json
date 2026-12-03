@@ -1,6 +1,6 @@
 {
   "version": "2026.10.23.3",
-  "catalogSHA256": "6617898f6bee74ce4507134cdf9d301191e8481a651d3181269ae811882cc0bf",
+  "catalogSHA256": "7451d456f7b7789629091997b204c11797f6a5074edb501e4f5c2c7a2cf3fb9e",
   "sources": [
     {
       "path": "mobile:lib/app_shell.dart",
@@ -63,7 +63,7 @@
     },
     {
       "path": "mobile:lib/core/network/api_client.dart",
-      "sha256": "2cd54d27485874c8b1a46b392ce18e0d68de09c247c0a28789617ba37e58fa0e",
+      "sha256": "3825eaaf81d0aff2a2f8083fc0d771a927654ef1afa2fd511d0f0f2c22c9d181",
       "dependencies": [
         "mobile:lib/core/services/response_cache.dart",
         "mobile:lib/core/utils/app_error.dart",
@@ -84,7 +84,7 @@
     },
     {
       "path": "mobile:lib/core/repositories/admin_modules_repository.dart",
-      "sha256": "062962dc0de26ba4256101642d26bae899f45f512f14664413e127adc329fa21",
+      "sha256": "c8b2f8f8bc3ded1292a809b9ddcdf499a876ae531e8abbaab3e5a76f022029ba",
       "dependencies": [
         "mobile:lib/core/utils/json_safe.dart",
         "mobile:lib/core/network/api_client.dart",
@@ -95,7 +95,7 @@
     },
     {
       "path": "mobile:lib/core/repositories/agent_repository.dart",
-      "sha256": "bdfa36c3631aa1df96afe70bcbc4e8fe067ee4ff91c408a42276da0d06a40668",
+      "sha256": "4d65e88be87498242d75c83a4214d2fab47a0d2e80102a4acfa78473347152c4",
       "dependencies": [
         "mobile:lib/core/utils/json_safe.dart",
         "mobile:lib/core/network/api_client.dart",
@@ -172,7 +172,7 @@
     },
     {
       "path": "mobile:lib/core/repositories/stories_repository.dart",
-      "sha256": "42828e598a2f7e0b75662d5e976ad572905358562aa223a463218cac1ce035a4",
+      "sha256": "475fde01bfdbbda586d99ad347931ca8019aa90a34e95e082ed7c40b9fc1439b",
       "dependencies": [
         "mobile:lib/core/network/api_client.dart",
         "mobile:lib/core/services/auth_session.dart"
@@ -197,7 +197,7 @@
     },
     {
       "path": "mobile:lib/core/repositories/university_repository.dart",
-      "sha256": "643b5b2567b5f35b59bf3ae1d09e9b82e9632b3dcd93eb7532c7fc2c3ba966a6",
+      "sha256": "c7fde4a3dcef35820e93f1d1823faaadcf747dae0250dadc25ebdad6ab782b40",
       "dependencies": [
         "mobile:lib/core/utils/json_safe.dart",
         "mobile:lib/core/network/api_client.dart",
@@ -264,7 +264,7 @@
     },
     {
       "path": "mobile:lib/core/services/currency_service.dart",
-      "sha256": "70b038adc7fe2941f26d1ef72e091f0e3d6e6f2a0e9bfae4360704a66fb2c102",
+      "sha256": "d885a95051e95a239cc9ef7245fc0c16890d831748a3090b0d6dfe988bdeb54f",
       "dependencies": [
         "mobile:lib/core/utils/json_safe.dart"
       ],
@@ -334,7 +334,7 @@
     },
     {
       "path": "mobile:lib/core/services/push_notification_service.dart",
-      "sha256": "c105e3733d98f5f735f801eb9a98b702d59c56711f614e5cbb98b3af70fae4b8",
+      "sha256": "aea20e8a42c7a5ab2432a50a58f65978caa03170c2c696ace9ce5405f795e477",
       "dependencies": [
         "mobile:lib/core/network/api_client.dart"
       ],
@@ -433,17 +433,8 @@
       "routes": []
     },
     {
-      "path": "mobile:lib/core/utils/knowledge_resource.dart",
-      "sha256": "9c2757dbdcdfefa4eb9b983c878f9892ffc40a278b383f9d9b3a2fd95a842eda",
-      "dependencies": [
-        "mobile:lib/core/network/api_client.dart"
-      ],
-      "screens": [],
-      "routes": []
-    },
-    {
       "path": "mobile:lib/core/utils/notification_links.dart",
-      "sha256": "b001ce3a25549e54843a56270cd73354af1fe44741b5cd82dd0465ec4f0ed825",
+      "sha256": "8e8abb377832d22e128884a5cd435e7c2aa85ae7b788b25bdcfad76fb99268a2",
       "dependencies": [],
       "screens": [],
       "routes": []
@@ -585,7 +576,7 @@
     },
     {
       "path": "mobile:lib/core/widgets/community_post_image.dart",
-      "sha256": "3e5dbcd9bbecc41561a70d9141a68b6e7f05dbefe2af1d72e093034cdda98480",
+      "sha256": "cf0def60a25783a053731f43573b418f6da3aeeccf1a7e204ec2128cd60abbda",
       "dependencies": [
         "mobile:lib/core/network/api_client.dart",
         "mobile:lib/core/services/auth_session.dart",
@@ -650,13 +641,6 @@
     {
       "path": "mobile:lib/core/widgets/gallery_access.dart",
       "sha256": "1de9d7bf05f3191c488bc880422421b06eb9c7a3ba2831b303ac7cc357b9ae4a",
-      "dependencies": [],
-      "screens": [],
-      "routes": []
-    },
-    {
-      "path": "mobile:lib/core/widgets/keep_alive_section.dart",
-      "sha256": "13ac43b71685eb6a21eef0a297705a7a10d8594cffc1dfb9a3cc3e6efa29eba4",
       "dependencies": [],
       "screens": [],
       "routes": []
@@ -882,7 +866,7 @@
     },
     {
       "path": "mobile:lib/screens/ai/assistant_navigation.dart",
-      "sha256": "b7441b18f01f3673e275d5abb2ebff87de9d7c79c4d7c7a577373f33038a7b23",
+      "sha256": "fc1fcd261542bea05f6d7ddab844c1834f40ce78c37534c43da257c13e0dacda",
       "dependencies": [
         "mobile:lib/core/services/auth_session.dart",
         "mobile:lib/core/services/locale_controller.dart",
@@ -1008,7 +992,7 @@
     },
     {
       "path": "mobile:lib/screens/applications_documents_payments/payments_screens.dart",
-      "sha256": "fc6f6635f856ff4f264f779f811cce042e991b1c59eb0857953434aa81217601",
+      "sha256": "e1ce9ef464ca667cf611a5975c9ab9876d7585bbc23b7361969eede0722927ab",
       "dependencies": [
         "mobile:lib/core/utils/json_safe.dart",
         "mobile:lib/core/services/error_reporter.dart",
@@ -1214,20 +1198,15 @@
     },
     {
       "path": "mobile:lib/screens/community/student_community_hub.dart",
-      "sha256": "9d3d9c87ddcc2a2ad789016912efb7c8f65fe995adc361609397ea99fa46d45c",
+      "sha256": "e7534f2480b28bb20186c5b27639337ca4860837e31394efcd0c8f2ce23af74e",
       "dependencies": [
         "mobile:lib/core/repositories/stories_repository.dart",
-        "mobile:lib/core/widgets/keep_alive_section.dart",
-        "mobile:lib/screens/home_journey/student_banner_carousel.dart",
-        "mobile:lib/screens/universities_programs_countries/universities_screens.dart",
-        "mobile:lib/screens/universities_programs_countries/programs_screens.dart",
-        "mobile:lib/screens/applications_documents_payments/applications_screens.dart",
-        "mobile:lib/screens/services_support/services_consultation_screens.dart",
         "mobile:lib/core/config/app_theme.dart",
         "mobile:lib/core/network/api_client.dart",
         "mobile:lib/core/services/auth_session.dart",
         "mobile:lib/screens/stories/student_stories.dart",
-        "mobile:lib/screens/services_support/messaging_and_emergency_screens.dart"
+        "mobile:lib/screens/services_support/messaging_and_emergency_screens.dart",
+        "mobile:lib/screens/services_support/community_screen.dart"
       ],
       "screens": [
         "StudentCommunityHub"
@@ -1295,17 +1274,10 @@
     },
     {
       "path": "mobile:lib/screens/games/wink_feedback.dart",
-      "sha256": "47ce1c4edc567f40da6b998f2dfafa3d8c73ccf4ed5051fc81dba7ecc1d5c2b7",
+      "sha256": "14f8b77d47e8960d44748a27d7f1b222415cae702f039fd86834ca96891fda95",
       "dependencies": [
         "mobile:lib/core/services/error_reporter.dart"
       ],
-      "screens": [],
-      "routes": []
-    },
-    {
-      "path": "mobile:lib/screens/games/wink_haptics.dart",
-      "sha256": "06ec31a967eb3ed2411784e47e371fde32537fe9ffc2ed5c0dc061c83a67e6f9",
-      "dependencies": [],
       "screens": [],
       "routes": []
     },
@@ -1327,14 +1299,16 @@
     },
     {
       "path": "mobile:lib/screens/games/wink_playing_card.dart",
-      "sha256": "7a634ffd70cd76d55c61c8d3649edd2f4968503cc0d1e288922a8cf6614ecb48",
-      "dependencies": [],
+      "sha256": "d61705095934b244849592001e521e25ad92e461683ededb80b0c02c8a98c216",
+      "dependencies": [
+        "mobile:lib/core/config/app_theme.dart"
+      ],
       "screens": [],
       "routes": []
     },
     {
       "path": "mobile:lib/screens/games/wink_screen.dart",
-      "sha256": "20cbde61befcb12c31b768a10db5403e341ed6a78e2776e405fb3f5095672ab8",
+      "sha256": "64f1e55dc44c065625eb3ba4b751170aae9d7dcf00b365b04e7cf3d1c6a92230",
       "dependencies": [
         "mobile:lib/core/config/app_theme.dart",
         "mobile:lib/core/utils/json_safe.dart",
@@ -1525,7 +1499,7 @@
     },
     {
       "path": "mobile:lib/screens/home_journey/notifications_screen.dart",
-      "sha256": "d182fd9e2a09addb9ab09d388835db0bea919c5913b10c2ec1d3dd1bbbf6c239",
+      "sha256": "08513ca304d194aa6a2fb8c1385b4abae43ba845d4ef96cc5d25274e115835d3",
       "dependencies": [
         "mobile:lib/core/widgets/cached_resource.dart",
         "mobile:lib/core/utils/json_safe.dart",
@@ -1539,7 +1513,6 @@
         "mobile:lib/screens/services_support/services_consultation_screens.dart",
         "mobile:lib/screens/services_support/support_team_ai_screens.dart",
         "mobile:lib/screens/community/student_community_hub.dart",
-        "mobile:lib/screens/stories/story_viewers_screen.dart",
         "mobile:lib/screens/services_support/messaging_and_emergency_screens.dart",
         "mobile:lib/screens/applications_documents_payments/applications_screens.dart",
         "mobile:lib/screens/applications_documents_payments/documents_screens.dart",
@@ -1575,7 +1548,7 @@
     },
     {
       "path": "mobile:lib/screens/home_journey/student_banner_carousel.dart",
-      "sha256": "b68100f5aa14be03c434f29c9a64081244e010606dfdb96d719ddc9157c5919a",
+      "sha256": "cd2369f30179c8a64b82978b707e755a9862f5a6148f06b81cbeeb22182ab348",
       "dependencies": [
         "mobile:lib/core/widgets/cached_resource.dart",
         "mobile:lib/core/utils/json_safe.dart",
@@ -1831,7 +1804,7 @@
     },
     {
       "path": "mobile:lib/screens/profile_account/student_rewards_currency_screens.dart",
-      "sha256": "617f57f06ffce33582e211c24a5ce338794ec4039a0ff086e179c69aca72a067",
+      "sha256": "c0ab695c341266306b141bb52ab265b1107ce8300e211d60c02845c5c4b56126",
       "dependencies": [
         "mobile:lib/core/utils/json_safe.dart",
         "mobile:lib/core/services/error_reporter.dart",
@@ -1886,7 +1859,7 @@
     },
     {
       "path": "mobile:lib/screens/roles/admin_approval_screens.dart",
-      "sha256": "fca1202ae832ebc768c7f57602f4430c3c47b23be73648c5282a86ee18014b56",
+      "sha256": "df725533f0c95ae26183d8de2701696662d3d27d215afeb2c4dd521e5ec599ac",
       "dependencies": [
         "mobile:lib/core/utils/json_safe.dart",
         "mobile:lib/core/services/error_reporter.dart",
@@ -1906,7 +1879,7 @@
     },
     {
       "path": "mobile:lib/screens/roles/admin_content_crud_screens.dart",
-      "sha256": "51bee266f6c6c4806b7d1169ef7be2e8bc3dbee1391ac2d2098fceb27e45f572",
+      "sha256": "7d3b5aeb4e2a241cdb89e4c5565dc6f48686a4400f744c92d905746c0c6a71ae",
       "dependencies": [
         "mobile:lib/core/repositories/admin_modules_repository.dart",
         "mobile:lib/core/repositories/catalog_repository.dart"
@@ -1973,7 +1946,7 @@
     },
     {
       "path": "mobile:lib/screens/roles/admin_partner_profile_screen.dart",
-      "sha256": "f38cb832f960c2f417d55a18f1c1ccd2db88715fd490644fa8a026a675281702",
+      "sha256": "6cbae643bea7aa60f39975c8786539b88cdc10baab61e6347bf967fb02878ac5",
       "dependencies": [
         "mobile:lib/core/config/app_theme.dart",
         "mobile:lib/core/repositories/admin_modules_repository.dart",
@@ -2153,7 +2126,7 @@
     },
     {
       "path": "mobile:lib/screens/roles/admin_wallet_screen.dart",
-      "sha256": "13c645f59ffa6a605019942697d56695b078584387da04541939fd51e819b2eb",
+      "sha256": "d24014f0c665fd5603de1c2872cb4eaf9d46aa24c0d1a8ec61126a90f10d88f5",
       "dependencies": [
         "mobile:lib/core/config/app_theme.dart",
         "mobile:lib/core/repositories/admin_modules_repository.dart",
@@ -2191,9 +2164,8 @@
     },
     {
       "path": "mobile:lib/screens/roles/agent_partner_workspace_screen.dart",
-      "sha256": "3cd21004eb0487187e37e8f48c731bf14d0f571bfe4cccec7979c62c807692fe",
+      "sha256": "a4f2c80ca031842f07af225b38f18e7000d5314d46327a2efe66bbd80dcde7a1",
       "dependencies": [
-        "mobile:lib/core/utils/knowledge_resource.dart",
         "mobile:lib/core/widgets/external_link.dart",
         "mobile:lib/core/config/app_theme.dart",
         "mobile:lib/core/repositories/agent_repository.dart",
@@ -2209,7 +2181,7 @@
     },
     {
       "path": "mobile:lib/screens/roles/agent_program_pricing_screen.dart",
-      "sha256": "561614a21a33584f4f7b742067011171ed17e70797f51a1b20efb807b60980b5",
+      "sha256": "cebca2a7aa35901917ec4e61ff5174087001d5f4aac8cb1f00edbf3266f997ad",
       "dependencies": [
         "mobile:lib/core/utils/json_safe.dart",
         "mobile:lib/core/services/error_reporter.dart",
@@ -2223,7 +2195,7 @@
     },
     {
       "path": "mobile:lib/screens/roles/agent_student_detail_screen.dart",
-      "sha256": "83dd306e27b465661f381f7f3c8d452f3fde89ecdabc686d35cfeb460036ce6d",
+      "sha256": "f5262788e3dab6d9de9f83b18cee9e0ebcfb24c3690e377cdf606de7e3f21a8a",
       "dependencies": [
         "mobile:lib/core/utils/json_safe.dart",
         "mobile:lib/core/services/error_reporter.dart",
@@ -2367,7 +2339,7 @@
     },
     {
       "path": "mobile:lib/screens/roles/generic_crud_screen.dart",
-      "sha256": "6298656d5b8e278a42425bcb1447c306f9b441d4198e3cfdd636302fb0c27e6d",
+      "sha256": "c671021656d57392521871b464ff6ca78176cd4b76dc8dd42729812e3e15838c",
       "dependencies": [
         "mobile:lib/core/utils/json_safe.dart",
         "mobile:lib/core/widgets/feature_ui.dart",
@@ -2425,7 +2397,7 @@
     },
     {
       "path": "mobile:lib/screens/roles/university_dashboard_screen.dart",
-      "sha256": "0b4d6cd8d60cbf0cbb5aab1533f6734b90868fcb69875520b1610c3f10448779",
+      "sha256": "dff59cca6785842fb20e8a4f490de5693db6de3899b66e60d88818943422604b",
       "dependencies": [
         "mobile:lib/core/widgets/cached_resource.dart",
         "mobile:lib/core/utils/json_safe.dart",
@@ -2603,15 +2575,9 @@
     },
     {
       "path": "mobile:lib/screens/services_support/community_screen.dart",
-      "sha256": "a8989a5c3a07a643072d5078d701fa19dcc0304fc52e8591c1df15e4580e0725",
+      "sha256": "84d7b8ce974587b17955ae815d22577386e5a2287d5dc33eff8f492502dd3b77",
       "dependencies": [
-        "mobile:lib/screens/home_journey/student_banner_carousel.dart",
-        "mobile:lib/core/widgets/keep_alive_section.dart",
-        "mobile:lib/screens/universities_programs_countries/universities_screens.dart",
-        "mobile:lib/screens/universities_programs_countries/programs_screens.dart",
-        "mobile:lib/screens/applications_documents_payments/applications_screens.dart",
         "mobile:lib/core/widgets/cached_resource.dart",
-        "mobile:lib/screens/stories/story_photo_editor.dart",
         "mobile:lib/core/widgets/community_reactions.dart",
         "mobile:lib/core/widgets/community_post_image.dart",
         "mobile:lib/core/widgets/gallery_access.dart",
@@ -2810,7 +2776,7 @@
     },
     {
       "path": "mobile:lib/screens/services_support/support_team_ai_screens.dart",
-      "sha256": "811c8c421f2f047a23b4e7301caa8ccd44126d095db98fa6bcee52265eade433",
+      "sha256": "9f85b1c91d77447725af89879e4191b8ac2a5bd6340d21464391e62cbd5088ed",
       "dependencies": [
         "mobile:lib/core/widgets/cached_resource.dart",
         "mobile:lib/core/utils/json_safe.dart",
@@ -2860,22 +2826,8 @@
       "routes": []
     },
     {
-      "path": "mobile:lib/screens/stories/story_photo_editor.dart",
-      "sha256": "a2ab2fc17b50d40b5623e62ad2c33cb117b9b97528d4b6a333f074fa825b035e",
-      "dependencies": [],
-      "screens": [],
-      "routes": []
-    },
-    {
-      "path": "mobile:lib/screens/stories/story_sound.dart",
-      "sha256": "567aaff481267a551cbbbd03b4b852c930f5cbe680715dee09cf063f8d2f62a1",
-      "dependencies": [],
-      "screens": [],
-      "routes": []
-    },
-    {
       "path": "mobile:lib/screens/stories/story_viewer.dart",
-      "sha256": "bca1c19d6c1d2d5da81dc6b88d1294045a64031dfe371f2574958f021ae73021",
+      "sha256": "8536f432c25d4a5d034fa790b45ef340dea27a269fa79bbfba1a35d20e5afa41",
       "dependencies": [
         "mobile:lib/core/config/app_theme.dart",
         "mobile:lib/screens/community/student_profile_link.dart",
@@ -2888,7 +2840,7 @@
     },
     {
       "path": "mobile:lib/screens/stories/story_viewers_screen.dart",
-      "sha256": "8c6fb6eefea6769657fdb1bbe9e9d4d6d04cc9bf4384080f2a5b98c7a5d9dd43",
+      "sha256": "e2723236f73f8cfeb630e73d1141bf06177fc91c4c3fd8af92630f284877c1da",
       "dependencies": [
         "mobile:lib/core/config/app_theme.dart",
         "mobile:lib/core/repositories/stories_repository.dart",
@@ -2902,7 +2854,7 @@
     },
     {
       "path": "mobile:lib/screens/stories/student_stories.dart",
-      "sha256": "07ab25e66e962fc1d95840c216b7828381802bf6c78d1e0801b570ecec533d75",
+      "sha256": "08fa75af336979c820000e2bb48ccecb26b9e7ffe5e06399714aef434c7b48e8",
       "dependencies": [
         "mobile:lib/screens/profile_account/my_streak.dart",
         "mobile:lib/core/config/app_theme.dart",
@@ -3153,7 +3105,7 @@
     },
     {
       "path": "server:src/routes/adminRoutes.js",
-      "sha256": "8d10f1083a6c03f4b84ca36a4dea24253940388206fe768222c166056787c073",
+      "sha256": "fa7081242c128e1b2e0e8092238b370ed72853b8f9007d042f5b86283dff866a",
       "dependencies": [
         "server:src/controllers/adminController.js",
         "server:src/controllers/studyFieldController.js",
@@ -3174,9 +3126,6 @@
         "server:src/controllers/studentServicesController.js",
         "server:src/controllers/studentSupportTeamController.js",
         "server:src/controllers/studentSupportTeamController.js",
-        "server:src/controllers/referralPolicyController.js",
-        "server:src/controllers/agentWalletController.js",
-        "server:src/controllers/agentWalletController.js",
         "server:src/models/SupportTicket.js",
         "server:src/utils/studentSupportTeam.js",
         "server:src/controllers/studentSupportTeamController.js",
@@ -3218,11 +3167,6 @@
         "PUT /countries/:id",
         "DELETE /countries/:id",
         "GET /site-settings",
-        "GET /student-financials/referral-students",
-        "GET /student-financials/referral-policies",
-        "POST /student-financials/referral-policies",
-        "PUT /student-financials/referral-policies/:id",
-        "DELETE /student-financials/referral-policies/:id",
         "PUT /site-settings",
         "GET /study-fields",
         "POST /study-fields/upload-image",
@@ -3270,8 +3214,6 @@
         "PATCH /partner-students/:studentId",
         "GET /partners/:id",
         "GET /payout-requests",
-        "GET /payout-requests/wallet-entries",
-        "POST /payout-requests/wallet-entries",
         "PATCH /payout-requests/:id",
         "GET /marketing-assets",
         "POST /marketing-assets",
@@ -3526,15 +3468,14 @@
     },
     {
       "path": "server:src/routes/contentRoutes.js",
-      "sha256": "abe448bd18db0809134a3f34568abe8ebf10d61cd08b7b2be70077d73b6e3d55",
+      "sha256": "b9dc958246d805407bdff8b788b0b3d26930c703743eea38b4abca0fcd356b79",
       "dependencies": [
         "server:src/controllers/contentController.js",
         "server:src/controllers/bannerController.js",
         "server:src/middleware/authMiddleware.js",
         "server:src/utils/responseCache.js",
         "server:src/controllers/notificationInboxController.js",
-        "server:src/constants/statusCatalog.js",
-        "server:src/controllers/exchangeRatesController.js"
+        "server:src/constants/statusCatalog.js"
       ],
       "screens": [],
       "routes": [
@@ -3766,7 +3707,7 @@
     },
     {
       "path": "server:src/routes/mobileMessagingRoutes.js",
-      "sha256": "263d0b1a9a2c718563e0c56c8442d3c48ea37a3850fe8209c4737569c202d2e0",
+      "sha256": "1615b776f0f759db509887dbc1eae2fc2461812658a4f0d0ffb765fc2ac9d492",
       "dependencies": [
         "server:src/middleware/authMiddleware.js",
         "server:src/utils/asyncHandler.js",
@@ -4061,11 +4002,8 @@
     },
     {
       "path": "server:src/routes/storyRoutes.js",
-      "sha256": "c17f4c8761271861124ff0b752d4dcc23d66584f8d64b23f46c00576d1e3f824",
+      "sha256": "523e6fc763aa449985373c368ee26dc2bf1e2f78dcf6bdfbadcb41df6bcf2736",
       "dependencies": [
-        "server:src/models/StoryAudio.js",
-        "server:src/models/Notification.js",
-        "server:src/utils/storyAudioUpload.js",
         "server:src/middleware/authMiddleware.js",
         "server:src/utils/asyncHandler.js",
         "server:src/models/Stories.js",
@@ -4080,7 +4018,6 @@
         "server:src/utils/userBlocks.js",
         "server:src/utils/mediaMaintenance.js",
         "server:src/utils/mediaMaintenance.js",
-        "server:src/utils/mediaMaintenance.js",
         "server:src/utils/mediaMaintenance.js"
       ],
       "screens": [],
@@ -4092,7 +4029,6 @@
         "GET /updates",
         "GET /",
         "POST /image",
-        "POST /audio",
         "POST /video",
         "POST /",
         "GET /:id/viewers",
@@ -4352,7 +4288,7 @@
     },
     {
       "path": "server:src/models/AgentWalletEntry.js",
-      "sha256": "501c62830ecc5d0c4ed67734a00799ae31d1352b5b65b77ec2db80c6f701a6e3",
+      "sha256": "0f103347a6d773842f8fe34f2534134fb34609e21e21618754880704f4e3f329",
       "dependencies": [],
       "screens": [],
       "routes": []
@@ -4366,7 +4302,7 @@
     },
     {
       "path": "server:src/models/Application.js",
-      "sha256": "01ff2ebdd58ef6149e6009c9471e59dff812c4f28578dd890bfe75c6a5dca102",
+      "sha256": "4ec33f680a0c564c6982df241b6dd44be97bf0500430976cde9bcd9ec6fc3e2f",
       "dependencies": [
         "server:src/constants/roles.js",
         "server:src/utils/postAdmissionJourney.js",
@@ -4384,7 +4320,7 @@
     },
     {
       "path": "server:src/models/Banner.js",
-      "sha256": "b7e265aed87c29270e1b959518bf759c8b8b80ef9cbf5083131c4bdcf63a0885",
+      "sha256": "e83b794b2a4b3a20356f0eed7b707a04e2050880d907d8e0444ee0bfaf983ceb",
       "dependencies": [],
       "screens": [],
       "routes": []
@@ -4603,11 +4539,9 @@
     },
     {
       "path": "server:src/models/Notification.js",
-      "sha256": "fbf3c33287f102a712a877dafe8e1706f4461fae5d86eae91fd6caa3f23c76b2",
+      "sha256": "1a61d7f4dc09b93d8eec73e9ccb3bcc2a6f5484bd622ce5104279ab48cdc1363",
       "dependencies": [
-        "server:src/utils/notificationPreferences.js",
-        "server:src/utils/pushNotifications.js",
-        "server:src/models/User.js"
+        "server:src/utils/pushNotifications.js"
       ],
       "screens": [],
       "routes": []
@@ -4665,14 +4599,14 @@
     },
     {
       "path": "server:src/models/PayoutRequest.js",
-      "sha256": "16f4bb8d00e37c1eadf7123a44b4e42c6442c58fa7b03061e9b02b96c24179a2",
+      "sha256": "f18f674e93747a2f9baec2c3c05f35829ce357d399ed6032c2ce144b54741f3e",
       "dependencies": [],
       "screens": [],
       "routes": []
     },
     {
       "path": "server:src/models/Program.js",
-      "sha256": "64f7d68236d948e57a4bdde015b8eac610d94767bb9271dd079195e4764b4244",
+      "sha256": "ba16c82fb3394e8f560e0b75513a108db8b27050e3605ce9a192b560e3d84426",
       "dependencies": [],
       "screens": [],
       "routes": []
@@ -4706,13 +4640,6 @@
       "routes": []
     },
     {
-      "path": "server:src/models/ReferralPolicy.js",
-      "sha256": "111700093f1f17f3375ecc8405e0121a700fcc2d7086db511db4fcebae0c274d",
-      "dependencies": [],
-      "screens": [],
-      "routes": []
-    },
-    {
       "path": "server:src/models/ServiceRequest.js",
       "sha256": "02a59805e86fde5ecdc17617396c3c0479ac29ae6460a0f83421d98b284c3009",
       "dependencies": [],
@@ -4735,17 +4662,10 @@
     },
     {
       "path": "server:src/models/Stories.js",
-      "sha256": "13f1c723825bce8585c1a3925a6ed895397877fbd7f934244ee4b5a9b92ab13b",
+      "sha256": "69116756fcf3fd83832e5b58b4986720d1987d3cc4e54e980a8f2d27f7d2c798",
       "dependencies": [
         "server:src/utils/storyRules.js"
       ],
-      "screens": [],
-      "routes": []
-    },
-    {
-      "path": "server:src/models/StoryAudio.js",
-      "sha256": "40a3ee21314c58facf6242bd7d39bc7e9ef0a820dc2c179a6be98645b0bfba33",
-      "dependencies": [],
       "screens": [],
       "routes": []
     },
@@ -4795,7 +4715,7 @@
     },
     {
       "path": "server:src/models/StudentReferral.js",
-      "sha256": "d8c4ebaddf1800abc009b85ddc0fbcbe892c0d4780c9d165ab9e68616359b3b2",
+      "sha256": "cadaf6b158140980c02e9b7fc3fd4c9951af7dc4506f3c3ba61876610069e328",
       "dependencies": [],
       "screens": [],
       "routes": []
@@ -4925,9 +4845,8 @@
     },
     {
       "path": "server:src/controllers/adminAgentController.js",
-      "sha256": "36cab6c3623e93702be9022bee55181620ca201a7991118d94369a92967ed140",
+      "sha256": "57b177d25ed1f837c2525c383206211e64322aa9ef82130bb6b23c0f8324acec",
       "dependencies": [
-        "server:src/utils/knowledgeLinks.js",
         "server:src/utils/supportNotifications.js",
         "server:src/utils/supportActor.js",
         "server:src/models/User.js",
@@ -4944,7 +4863,6 @@
         "server:src/utils/uploadToCloudinary.js",
         "server:src/utils/pushNotifications.js",
         "server:src/middleware/employeeAccess.js",
-        "server:src/utils/agentWallet.js",
         "server:src/utils/studentSupportTeam.js",
         "server:src/utils/studentSupportTeam.js"
       ],
@@ -5015,7 +4933,7 @@
     },
     {
       "path": "server:src/controllers/adminStudentModulesController.js",
-      "sha256": "2c29e3c174a7e11af1227ca828dd2eae4353ddb6c6d3173be67817fd90edcad1",
+      "sha256": "de1dc8258e07737a1f210b6efb217daa02c605c2bf4b1f364ddc0534fb15ac61",
       "dependencies": [
         "server:src/utils/journeyAutomation.js",
         "server:src/utils/pushNotifications.js",
@@ -5043,20 +4961,6 @@
       "routes": []
     },
     {
-      "path": "server:src/controllers/agentWalletController.js",
-      "sha256": "330172f2c2e2740eaa8187954ca51302c7883ef574d2378041cf01913e65c185",
-      "dependencies": [
-        "server:src/models/User.js",
-        "server:src/models/AgentWalletEntry.js",
-        "server:src/utils/agentWallet.js",
-        "server:src/utils/financialTransaction.js",
-        "server:src/utils/financialPolicy.js",
-        "server:src/utils/asyncHandler.js"
-      ],
-      "screens": [],
-      "routes": []
-    },
-    {
       "path": "server:src/controllers/applicationAssignmentController.js",
       "sha256": "023eec0176b5e5f3a758aa66dcd032333278b2f3b055a15a91cb1f2102e82d64",
       "dependencies": [
@@ -5071,7 +4975,7 @@
     },
     {
       "path": "server:src/controllers/applicationController.js",
-      "sha256": "142ccd571a9428a14b01fe1344fc27fb02216d8eea8f21fc118f5130647a8b67",
+      "sha256": "6639d17477f3dd8681f60a700b64fd9e7e7fdd7257d08e1a5858d6d4a2cc370c",
       "dependencies": [
         "server:src/utils/applicationRequirements.js",
         "server:src/utils/journeyAutomation.js",
@@ -5085,7 +4989,6 @@
         "server:src/utils/hydrateApplications.js",
         "server:src/utils/studentWallet.js",
         "server:src/utils/applicationEmails.js",
-        "server:src/utils/agentReferral.js",
         "server:src/models/Invoice.js"
       ],
       "screens": [],
@@ -5107,7 +5010,7 @@
     },
     {
       "path": "server:src/controllers/authController.js",
-      "sha256": "abedb3d220764db1fcf46e8852a5483c1e2b530cf12f01d444a91667fb030b03",
+      "sha256": "b0a5a1b8d9e7caeef6890d73e32116432f298a87de8209b66f8cd9eaf52f0907",
       "dependencies": [
         "server:src/utils/mobileEmailCodes.js",
         "server:src/utils/passwordPolicy.js",
@@ -5144,9 +5047,8 @@
     },
     {
       "path": "server:src/controllers/bannerController.js",
-      "sha256": "a6bc6d5333028bd3ba4567693c455a5b12930c399bd095e7f624214b2d6b53e7",
+      "sha256": "99fc760169da0827de44d10c54439df2572c9455b97a1d2f308937f6d1018329",
       "dependencies": [
-        "server:src/utils/responseCache.js",
         "server:src/utils/asyncHandler.js",
         "server:src/models/Banner.js",
         "server:src/utils/uploadToCloudinary.js"
@@ -5225,13 +5127,6 @@
       "routes": []
     },
     {
-      "path": "server:src/controllers/exchangeRatesController.js",
-      "sha256": "6e0d4be80590879a675641e4ed63caf7a41316b93202955780dba9498cdf1ce1",
-      "dependencies": [],
-      "screens": [],
-      "routes": []
-    },
-    {
       "path": "server:src/controllers/notificationInboxController.js",
       "sha256": "2702284e5ec0fcb2e30f505fa7f97465d056658fdf0479b9ced84e341f8c63c1",
       "dependencies": [
@@ -5261,7 +5156,7 @@
     },
     {
       "path": "server:src/controllers/partnerController.js",
-      "sha256": "1fa7538f7f0bd3dc83e9cb5a0a1d5e950143065fbf90e01513cca340df6d0caf",
+      "sha256": "8b48fd204921611d2a4bf3340b2319f4f806876ecb2e679b726fdeb98d25330d",
       "dependencies": [
         "server:src/utils/privateDocumentStorage.js",
         "server:src/models/StudentProfile.js",
@@ -5278,13 +5173,7 @@
         "server:src/models/ActivityLog.js",
         "server:src/utils/asyncHandler.js",
         "server:src/utils/logActivity.js",
-        "server:src/utils/agentWallet.js",
-        "server:src/utils/documentLibrary.js",
-        "server:src/utils/agentWallet.js",
-        "server:src/utils/agentWallet.js",
-        "server:src/utils/financialPolicy.js",
-        "server:src/models/StudentReferral.js",
-        "server:src/utils/knowledgeLinks.js"
+        "server:src/utils/documentLibrary.js"
       ],
       "screens": [],
       "routes": []
@@ -5304,7 +5193,7 @@
     },
     {
       "path": "server:src/controllers/programController.js",
-      "sha256": "ec79d431ccd198dd3cca30c25a066518b1ede47ed1cd8beabdca2a34761d7c2a",
+      "sha256": "4c68b3a4122f262b77287c71c7825d20c0ce3c040b78cef8df10c3849fe3eb83",
       "dependencies": [
         "server:src/utils/catalogRevision.js",
         "server:src/middleware/requestSafety.js",
@@ -5316,22 +5205,8 @@
         "server:src/utils/responseCache.js",
         "server:src/utils/programDegreeFilter.js",
         "server:src/constants/programLanguageAliases.json",
-        "server:src/utils/programPage.js",
         "server:src/utils/uploadToCloudinary.js",
         "server:src/models/Application.js"
-      ],
-      "screens": [],
-      "routes": []
-    },
-    {
-      "path": "server:src/controllers/referralPolicyController.js",
-      "sha256": "f86aef91d7939e95a2bde5ce0d8c26e6f24b3809feb1bf96336370ab5c589205",
-      "dependencies": [
-        "server:src/utils/asyncHandler.js",
-        "server:src/models/ReferralPolicy.js",
-        "server:src/models/User.js",
-        "server:src/utils/referralPolicy.js",
-        "server:src/utils/logActivity.js"
       ],
       "screens": [],
       "routes": []
@@ -5427,7 +5302,7 @@
     },
     {
       "path": "server:src/controllers/studentWalletController.js",
-      "sha256": "f2fbe152a7237457c63d0d39add325ef5c892f8511780eb33083d899430772db",
+      "sha256": "c701a06113b7076d767bd88a736cf78051d6e871a5de1bad2ece8a51b3b8b967",
       "dependencies": [
         "server:src/utils/crmPagination.js",
         "server:src/utils/asyncHandler.js",
@@ -5438,7 +5313,6 @@
         "server:src/utils/financialTransaction.js",
         "server:src/utils/financialPolicy.js",
         "server:src/controllers/studentRewardsController.js",
-        "server:src/utils/referralPolicy.js",
         "server:src/models/User.js"
       ],
       "screens": [],
@@ -5476,7 +5350,7 @@
     },
     {
       "path": "server:src/controllers/universityController.js",
-      "sha256": "d1caf961fd0dddfda70ce1861ef2c0d7eafa50a735debd1f9ddaa575544a7263",
+      "sha256": "616760c9eaef7a3206e656d300180b71c879d0a408fc76bb5bf05637911095ca",
       "dependencies": [
         "server:src/utils/catalogRevision.js",
         "server:src/models/University.js",
@@ -5523,7 +5397,7 @@
     },
     {
       "path": "server:src/utils/accountDeletion.js",
-      "sha256": "4ae384c24359699dd8e973d3cb0dc5ead9fd8f51a15a93a6a7625cf573fa99c6",
+      "sha256": "17de4754ea704268128f1db43c8e77f0f9969bf951d238a89a4c8dfd149c3bfb",
       "dependencies": [
         "server:src/models/User.js",
         "server:src/models/MaintenanceJob.js",
@@ -5549,28 +5423,6 @@
         "server:src/models/Invoice.js",
         "server:src/models/PaymentProof.js",
         "server:src/models/StudentWalletEntry.js"
-      ],
-      "screens": [],
-      "routes": []
-    },
-    {
-      "path": "server:src/utils/agentReferral.js",
-      "sha256": "5937c5f351feae1b32369952379762db7ac636a03f7500838fa53a49016abb7d",
-      "dependencies": [
-        "server:src/models/StudentProfile.js",
-        "server:src/models/User.js"
-      ],
-      "screens": [],
-      "routes": []
-    },
-    {
-      "path": "server:src/utils/agentWallet.js",
-      "sha256": "bb476fbdcc1378f88ed0ebbea34bfe2827091741494d2b3fcbe69acbd38abbfd",
-      "dependencies": [
-        "server:src/models/AgentWalletEntry.js",
-        "server:src/models/PayoutRequest.js",
-        "server:src/utils/financialTransaction.js",
-        "server:src/utils/financialPolicy.js"
       ],
       "screens": [],
       "routes": []
@@ -5879,13 +5731,6 @@
       "routes": []
     },
     {
-      "path": "server:src/utils/knowledgeLinks.js",
-      "sha256": "bbd0881bd7e235efcc394a040f659f7918bb02adfff4ca6e4ec6ec46fda3c9b6",
-      "dependencies": [],
-      "screens": [],
-      "routes": []
-    },
-    {
       "path": "server:src/utils/leaseLock.js",
       "sha256": "7419cb768d972a9dfd3beb40a65b1e1931420bdf331fd95945139aa75ca6ef5a",
       "dependencies": [
@@ -5923,7 +5768,7 @@
     },
     {
       "path": "server:src/utils/mediaMaintenance.js",
-      "sha256": "84cf9959767d5dcf45d0e0b710cbf428b5e8d0ae38a4136baec8b7dc0ccc9d7a",
+      "sha256": "04635910e03a5de94ac0d16c9463d56d1de141e34f1c95c77e134e8371fe6487",
       "dependencies": [
         "server:src/models/MaintenanceJob.js",
         "server:src/models/Stories.js",
@@ -5985,10 +5830,8 @@
     },
     {
       "path": "server:src/utils/postAdmissionJourney.js",
-      "sha256": "40ffaa84381ae00fe4515fc14e5e0e8b589a99115ceeda8502ccf4423fc380e1",
-      "dependencies": [
-        "server:src/constants/statusCatalog.js"
-      ],
+      "sha256": "04c7e5b706ff683706a334eff471be4236d8065682f4bf18333804b1f3e612d5",
+      "dependencies": [],
       "screens": [],
       "routes": []
     },
@@ -6009,17 +5852,6 @@
       "routes": []
     },
     {
-      "path": "server:src/utils/programPage.js",
-      "sha256": "a398910fb9a1c8c3abc00938bcd4bbf93dc5a0e9b9057fe141fec7034286bb2a",
-      "dependencies": [
-        "server:src/models/University.js",
-        "server:src/models/Country.js",
-        "server:src/models/Program.js"
-      ],
-      "screens": [],
-      "routes": []
-    },
-    {
       "path": "server:src/utils/publicError.js",
       "sha256": "a0199bddebaf316563f62defa29091db629279d1606ed34648479889b8d842d9",
       "dependencies": [],
@@ -6028,7 +5860,7 @@
     },
     {
       "path": "server:src/utils/pushNotifications.js",
-      "sha256": "98e87f05e5e0c582aee91f4c7b6ac7830c02817b8282a05556b710def18a9d88",
+      "sha256": "1ab53174ba8a1d526b288217340812c4f1a346cbb0189b6e68dd944a8805c569",
       "dependencies": [],
       "screens": [],
       "routes": []
@@ -6048,17 +5880,8 @@
       "routes": []
     },
     {
-      "path": "server:src/utils/referralPolicy.js",
-      "sha256": "0b962e15532c0bb52de55e74774d0019ec64894a014a6121da212653aa55ee45",
-      "dependencies": [
-        "server:src/models/ReferralPolicy.js"
-      ],
-      "screens": [],
-      "routes": []
-    },
-    {
       "path": "server:src/utils/responseCache.js",
-      "sha256": "19169815aa42e9bfedf6b48632d9538eb36810e035eab5bfa77700a08fe8f00c",
+      "sha256": "8c2b5ae26f0bf3d5ff6c8f52daf853cb0fb2b104070a2c5f7278d45b346fc357",
       "dependencies": [],
       "screens": [],
       "routes": []
@@ -6091,20 +5914,11 @@
     },
     {
       "path": "server:src/utils/storyAudience.js",
-      "sha256": "32a90f6f21997e4160b858eed57b99f78ac005b106ef01ca651eb9594724d4dd",
+      "sha256": "2d0b04b36dde6e6152acf6c5c1bc397ccc8a62daac65631053628b7f98cb1e1e",
       "dependencies": [
         "server:src/models/Friendship.js",
         "server:src/models/User.js",
         "server:src/utils/userBlocks.js"
-      ],
-      "screens": [],
-      "routes": []
-    },
-    {
-      "path": "server:src/utils/storyAudioUpload.js",
-      "sha256": "5507c737ee136f20cc35c2b63f87db0101e67b2d469b10a33aa3efb60d3fec22",
-      "dependencies": [
-        "server:src/config/cloudinary.js"
       ],
       "screens": [],
       "routes": []
@@ -6138,21 +5952,19 @@
     },
     {
       "path": "server:src/utils/studentJourney.js",
-      "sha256": "e6de965e05fd6d73be4edce26e596ab6ff4d0762469a5eb9d6883837a52dcc99",
+      "sha256": "b88b1eb0d372d45dd3a0a35526b5c9657664bcc84f8cb82c442d5ed0bbaf8fac",
       "dependencies": [
         "server:src/utils/applicationRequirements.js",
         "server:src/utils/studentNextAction.js",
-        "server:src/utils/postAdmissionJourney.js",
-        "server:src/constants/statusCatalog.js"
+        "server:src/utils/postAdmissionJourney.js"
       ],
       "screens": [],
       "routes": []
     },
     {
       "path": "server:src/utils/studentNextAction.js",
-      "sha256": "4daed5c7943fa7b15298a82ecebe3f9dfc3f0102655444f11758a46cc1f9e09a",
+      "sha256": "6a0da84d6e813c2c048af2ddf96961554d89aa5acdd06ee8730a5597303b3861",
       "dependencies": [
-        "server:src/constants/statusCatalog.js",
         "server:src/utils/applicationRequirements.js",
         "server:src/utils/postAdmissionJourney.js",
         "server:src/constants/documentTypes.js"
@@ -6173,7 +5985,7 @@
     },
     {
       "path": "server:src/utils/studentWallet.js",
-      "sha256": "273999f873c5212e9336504bbd668d9136f3ed4a6fdbdc3efd95298f0ed7ea7e",
+      "sha256": "c18240cbcb6c91d16c3916d42d9ee6feded0adff94c2de53a3fa9272cf59a998",
       "dependencies": [
         "server:src/models/User.js",
         "server:src/models/StudentReferral.js",
@@ -6181,8 +5993,6 @@
         "server:src/utils/financialTransaction.js",
         "server:src/utils/financialPolicy.js",
         "server:src/utils/financialOutbox.js",
-        "server:src/utils/referralPolicy.js",
-        "server:src/models/StudentProfile.js",
         "server:src/models/Application.js"
       ],
       "screens": [],
@@ -6309,26 +6119,6 @@
       "routes": []
     },
     {
-      "path": "website:src/components/admin/AgentWalletAdjustment.test.tsx",
-      "sha256": "b91f9522a764351adcf0164599ee3851ff47d236231946f1c097b2cb21c79ff6",
-      "dependencies": [
-        "website:src/components/admin/AgentWalletAdjustment.tsx",
-        "website:src/lib/api.ts"
-      ],
-      "screens": [],
-      "routes": []
-    },
-    {
-      "path": "website:src/components/admin/AgentWalletAdjustment.tsx",
-      "sha256": "32f1e2c30d4d9334855590637d492c56421ceec7cd963a9bf538040eb212998f",
-      "dependencies": [
-        "website:src/lib/api.ts",
-        "website:src/utils/errors.ts"
-      ],
-      "screens": [],
-      "routes": []
-    },
-    {
       "path": "website:src/components/admin/ApplicationAssignment.tsx",
       "sha256": "ee389d11400f095dcc4b92e1a2269a0018a6609f782f8b5c30b739b0e2345141",
       "dependencies": [
@@ -6395,7 +6185,7 @@
     },
     {
       "path": "website:src/components/admin/FollowUpReminders.tsx",
-      "sha256": "4166be740363333cad8ce0e85f3fc9ef26d10f55ea47da35d84c5ec26afefc14",
+      "sha256": "4883b440aec0dcad700f400c1c79a9a70b92c94c74449cae695ee365730ba8e2",
       "dependencies": [
         "website:src/lib/api.ts",
         "website:src/hooks/useLanguage.ts"
@@ -6415,21 +6205,10 @@
     },
     {
       "path": "website:src/components/admin/PushAnnouncementComposer.tsx",
-      "sha256": "40de0ef3a9c00360750e2b4add2f3e60c19051ca074a2e375691ed4cd0aaf580",
+      "sha256": "2dd8c8aeb05bd3d3c7eafe8dff5d0390e10b92a351fce09f148680ef47c96155",
       "dependencies": [
         "website:src/lib/api.ts",
         "website:src/hooks/useAuth.ts",
-        "website:src/hooks/useLanguage.ts",
-        "website:src/utils/errors.ts"
-      ],
-      "screens": [],
-      "routes": []
-    },
-    {
-      "path": "website:src/components/admin/ReferralPolicies.tsx",
-      "sha256": "cdf0e9087f6274bf4ec1808d497c260c46ae132c5cfb8780ffc55d5066a2c45f",
-      "dependencies": [
-        "website:src/lib/api.ts",
         "website:src/hooks/useLanguage.ts",
         "website:src/utils/errors.ts"
       ],
@@ -6600,39 +6379,10 @@
       "routes": []
     },
     {
-      "path": "website:src/components/ContentLoading.tsx",
-      "sha256": "73bbc6090f93d6b90f1d987e54aa4efe54d8f1d0185d5f9e0dfc3eee09e93493",
-      "dependencies": [
-        "website:src/hooks/useLanguage.ts"
-      ],
-      "screens": [],
-      "routes": []
-    },
-    {
       "path": "website:src/components/dashboard/DashboardBottomNav.tsx",
       "sha256": "fde8ad033e00dc0e03724e50ccf23d2a7c9ee23f884e25787eb11594eeee6411",
       "dependencies": [
         "website:src/hooks/useLanguage.ts"
-      ],
-      "screens": [],
-      "routes": []
-    },
-    {
-      "path": "website:src/components/dashboard/DashboardDataBoundary.test.tsx",
-      "sha256": "b0c23df61be0184f0628d1fe0520f5717a7141975f48b86c03dd55a6c6421af9",
-      "dependencies": [
-        "website:src/components/dashboard/DashboardDataBoundary.tsx",
-        "website:src/lib/dashboardLoading.ts"
-      ],
-      "screens": [],
-      "routes": []
-    },
-    {
-      "path": "website:src/components/dashboard/DashboardDataBoundary.tsx",
-      "sha256": "1071ee89d26ae67c41e2ca3a7f7f1de4964f21f40735f05a62a0ee4a112bf897",
-      "dependencies": [
-        "website:src/lib/dashboardLoading.ts",
-        "website:src/components/ContentLoading.tsx"
       ],
       "screens": [],
       "routes": []
@@ -6677,7 +6427,7 @@
     },
     {
       "path": "website:src/components/FloatingAssistant.tsx",
-      "sha256": "762e780d8f996e0eb42a5fa6ca5916bd1eca4939630b833b998f6f7ce9b887ba",
+      "sha256": "e9e4adc787fb9a2aa5ce1b9d0c2c2b7793808afefc9759949bc5226cad01cd42",
       "dependencies": [
         "website:src/hooks/useAuth.ts",
         "website:src/hooks/useLanguage.ts",
@@ -6789,10 +6539,8 @@
     },
     {
       "path": "website:src/components/LoadingSpinner.tsx",
-      "sha256": "71a5844a84ea792bf3508228506dacb0dada8e69fe6b11105ac31e41a4a3e9e2",
-      "dependencies": [
-        "website:src/components/ContentLoading.tsx"
-      ],
+      "sha256": "7d149b14d4a06bf889faf85bf24319dfc1fae30b26c047c48267ecebc47422f9",
+      "dependencies": [],
       "screens": [],
       "routes": []
     },
@@ -7079,7 +6827,7 @@
     },
     {
       "path": "website:src/context/AuthContext.tsx",
-      "sha256": "5c2ac89045b19d3e53a45bc37886d7c872803b26e424cc3f373f181f27ed844e",
+      "sha256": "40fab683ae58c926b0004036d63daf71c91dd069e34e562d1fa1646839ca1865",
       "dependencies": [
         "website:src/lib/api.ts",
         "website:src/lib/sessionStore.ts",
@@ -7092,7 +6840,7 @@
     },
     {
       "path": "website:src/context/LanguageContext.tsx",
-      "sha256": "4d48e754efbaff3b0964ef4f96874d9ef6b9d118ce4c8c089fea3519429711ae",
+      "sha256": "b2df8f79955dc90362ba601a60b86734ea8b8643051cb53087cc303b0990d039",
       "dependencies": [
         "website:src/seo/site.ts",
         "website:src/utils/textCodec.ts"
@@ -7206,10 +6954,8 @@
     },
     {
       "path": "website:src/layouts/DashboardLayout.tsx",
-      "sha256": "30d8ce57c10d394af221052ae8f713de5ae6df915015aabe8db232633e264fca",
+      "sha256": "da4f25cbe6ddd0f4efc99799eba8e2b6a582d2ee13f1d13b3aea62711ee2a840",
       "dependencies": [
-        "website:src/components/ContentLoading.tsx",
-        "website:src/components/dashboard/DashboardDataBoundary.tsx",
         "website:src/components/Navbar.tsx",
         "website:src/components/dashboard/DashboardSidebar.tsx",
         "website:src/components/admin/StaffUnreadPanel.tsx",
@@ -7235,12 +6981,11 @@
     },
     {
       "path": "website:src/lib/api.ts",
-      "sha256": "d4ddb7c5b3f3fdac2bfea9642f67f690f9186eb98cbb4a36bc1fd8d109335889",
+      "sha256": "b2289a38bd4aad93c532de03b46ce983312d5edbd7e812beb94cd4004b6716d2",
       "dependencies": [
         "website:src/lib/connectivity.ts",
         "website:src/lib/apiResilience.ts",
-        "website:src/lib/sessionStore.ts",
-        "website:src/lib/dashboardLoading.ts"
+        "website:src/lib/sessionStore.ts"
       ],
       "screens": [],
       "routes": []
@@ -7312,22 +7057,6 @@
       "routes": []
     },
     {
-      "path": "website:src/lib/dashboardLoading.test.ts",
-      "sha256": "cddc9241e282ccf35908362326745d6576421ff6811d6d553ebf69e2af241267",
-      "dependencies": [
-        "website:src/lib/dashboardLoading.ts"
-      ],
-      "screens": [],
-      "routes": []
-    },
-    {
-      "path": "website:src/lib/dashboardLoading.ts",
-      "sha256": "e9772a7e942fdd84db6a1b14a6f9096a0a7bb9bf0d8f89b0146ed28c690cfa63",
-      "dependencies": [],
-      "screens": [],
-      "routes": []
-    },
-    {
       "path": "website:src/lib/sessionRenewal.test.ts",
       "sha256": "9d89b34ee49c4a1467eef0695d47a072e98428c30cf143d2c9592b7253553713",
       "dependencies": [
@@ -7355,20 +7084,19 @@
     },
     {
       "path": "website:src/main.tsx",
-      "sha256": "cadda23884048e495993c669e1e91cff14829c601e13c6a076df467849dec6b0",
+      "sha256": "82a17c065ab0e4770c59c15eba107e61935b7cc30c9092263a81ac8f829fa4b9",
       "dependencies": [
         "website:src/app/App.tsx",
         "website:src/context/AuthContext.tsx",
         "website:src/context/LanguageContext.tsx",
-        "website:src/app/index.css",
-        "website:src/app/admin-layout.css"
+        "website:src/app/index.css"
       ],
       "screens": [],
       "routes": []
     },
     {
       "path": "website:src/pages/AboutPage.tsx",
-      "sha256": "c63d700a6b01cfa8ed95e5156dba8d89ae1323b4ac60408465f5dfbd466bd09a",
+      "sha256": "62580e77ba994fe3d6425ec6ab31d9089ee90af55125c3621995e4854ca2e801",
       "dependencies": [
         "website:src/components/seo/Seo.tsx",
         "website:src/hooks/useLanguage.ts",
@@ -7405,7 +7133,7 @@
     },
     {
       "path": "website:src/pages/AccountDeletionRequestPage.tsx",
-      "sha256": "7e44096c711b9d9c6a708236f79e466a9db132831f724c3fddac73fcabce0a51",
+      "sha256": "ad5e92ba2023431e4537523015b0f97187e06637a883a4c550ced741d6326418",
       "dependencies": [
         "website:src/hooks/useLanguage.ts",
         "website:src/lib/api.ts",
@@ -7445,7 +7173,7 @@
     },
     {
       "path": "website:src/pages/admin/AdminAgentsResponsivePage.tsx",
-      "sha256": "d32e52e79457d8711c284bc007718afb42dbcf99cf880ea5312739c5f5b248b6",
+      "sha256": "58e2e47c03d5f87e9be4a0bc4a22df531216347cb491e185f3db4b2c08ce9b79",
       "dependencies": [
         "website:src/components/DocumentFileLink.tsx",
         "website:src/services/adminService.ts",
@@ -7479,7 +7207,7 @@
     },
     {
       "path": "website:src/pages/admin/AdminApplicationsPage.tsx",
-      "sha256": "c9cf72f51b90422b8aebfc3f98d1fb207d891c310c1a867fd883e6921c302eb5",
+      "sha256": "4d8076ae5c8a93138661286dddd659cbd6c324454d1c18f72c99a040be1ca8a4",
       "dependencies": [
         "website:src/components/admin/FollowUpReminders.tsx",
         "website:src/components/admin/ApplicationAssignment.tsx",
@@ -7502,18 +7230,8 @@
       "routes": []
     },
     {
-      "path": "website:src/pages/admin/AdminBannersPage.test.tsx",
-      "sha256": "2bf35febb3476fc1a4442f3972c55938bcfadece71fbf5fce27e295a79dfcb0a",
-      "dependencies": [
-        "website:src/pages/admin/AdminBannersPage.tsx",
-        "website:src/services/adminService.ts"
-      ],
-      "screens": [],
-      "routes": []
-    },
-    {
       "path": "website:src/pages/admin/AdminBannersPage.tsx",
-      "sha256": "fb866672628a71dcc9b5c41d047cc64429ba978a3ac76f293a49f6e1b321c10c",
+      "sha256": "5459fcc488838986fee40c431635e53ec5bd2afb6a5fb38502101b5bae37c4b6",
       "dependencies": [
         "website:src/hooks/useLanguage.ts",
         "website:src/services/adminService.ts",
@@ -7569,16 +7287,14 @@
     },
     {
       "path": "website:src/pages/admin/AdminDashboardPage.tsx",
-      "sha256": "a347b566b6d62a71df96760728ba38492eae312e012d4f04b85e0a5490bf7be5",
+      "sha256": "28d4c4609a6d3fbe831300c017e9008fbb9a9aa44fe27a148e189ebfa828af59",
       "dependencies": [
         "website:src/components/ApplicationStatusBadge.tsx",
         "website:src/components/dashboard/StatsCard.tsx",
         "website:src/services/adminService.ts",
         "website:src/utils/format.ts",
         "website:src/hooks/useLanguage.ts",
-        "website:src/utils/dashboardTranslations.ts",
-        "website:src/components/ContentLoading.tsx",
-        "website:src/utils/errors.ts"
+        "website:src/utils/dashboardTranslations.ts"
       ],
       "screens": [],
       "routes": []
@@ -7610,7 +7326,7 @@
     },
     {
       "path": "website:src/pages/admin/AdminExhibitionsPage.tsx",
-      "sha256": "29bce61b70e5fa0bf0b6ec4aadeae893322e8e6b38a7ae8215f8e7f31e49c0aa",
+      "sha256": "05cd5eacfce331b8836510f4488ecd5a7ff7dbcd7364eda6c356dec72bfa14f0",
       "dependencies": [
         "website:src/components/admin/ArticleContentFields.tsx",
         "website:src/constants/articleContent.ts",
@@ -7735,7 +7451,7 @@
     },
     {
       "path": "website:src/pages/admin/AdminPayoutRequestsEnhancedPage.tsx",
-      "sha256": "7c59249379d34b67cdb2dc8ed6b57308aea0bdb07182712ed829bbad29b9d752",
+      "sha256": "7c1e77efda5a94434332f2ec40754302c077c7594d0b66e2ec120f4f3f858f0e",
       "dependencies": [
         "website:src/services/adminService.ts",
         "website:src/hooks/useLanguage.ts",
@@ -7744,8 +7460,7 @@
         "website:src/components/admin/AdminPagination.tsx",
         "website:src/components/admin/AdminToastViewport.tsx",
         "website:src/hooks/useAdminToasts.ts",
-        "website:src/utils/format.ts",
-        "website:src/components/admin/AgentWalletAdjustment.tsx"
+        "website:src/utils/format.ts"
       ],
       "screens": [],
       "routes": []
@@ -7778,23 +7493,10 @@
       "routes": []
     },
     {
-      "path": "website:src/pages/admin/AdminProgramsPage.test.tsx",
-      "sha256": "1992e374859f13028229c20e5d4e11034ec1e174f77fc0d9949c042ee59aca39",
-      "dependencies": [
-        "website:src/pages/admin/AdminProgramsPage.tsx",
-        "website:src/services/programService.ts",
-        "website:src/services/universityService.ts",
-        "website:src/services/adminService.ts"
-      ],
-      "screens": [],
-      "routes": []
-    },
-    {
       "path": "website:src/pages/admin/AdminProgramsPage.tsx",
-      "sha256": "dfbdcbd9dec2821ad35036710a8696f65b7f0a6fa05af6be608eaae409176dc2",
+      "sha256": "5080c6ec2d59ece3cbdaf02939ccefd10704d9ca0f85dc7e138155fa6235ffae",
       "dependencies": [
         "website:src/lib/sharedReadState.ts",
-        "website:src/components/ContentLoading.tsx",
         "website:src/components/admin/ArticleContentFields.tsx",
         "website:src/hooks/useLanguage.ts",
         "website:src/services/adminService.ts",
@@ -7930,7 +7632,7 @@
     },
     {
       "path": "website:src/pages/admin/AdminStudentFinancialsEnhancedPage.tsx",
-      "sha256": "70eac35ff539e7552bd8df35f16763c2c118382ae56178eb2205824e13b4762b",
+      "sha256": "cf057fedb158ff2bf0692327d9da6f24f05671b76b57f7b9565fb2a43c833341",
       "dependencies": [
         "website:src/components/DocumentFileLink.tsx",
         "website:src/services/adminService.ts",
@@ -8027,18 +7729,8 @@
       "routes": []
     },
     {
-      "path": "website:src/pages/admin/AdminSupportTicketsEnhancedPage.test.tsx",
-      "sha256": "09f88881f2c233aa04e7c5ce069eb2acc0e91253b2b7b95cb901f205ac6c276f",
-      "dependencies": [
-        "website:src/pages/admin/AdminSupportTicketsEnhancedPage.tsx",
-        "website:src/services/adminService.ts"
-      ],
-      "screens": [],
-      "routes": []
-    },
-    {
       "path": "website:src/pages/admin/AdminSupportTicketsEnhancedPage.tsx",
-      "sha256": "b6c359f27b3056fc65f5a5eeb08cad78284505b9c24e59cf7c6047630ee45921",
+      "sha256": "e08811711d664c975cca1b09598959392039de708d196b26a3b1b4dfa14d1f9c",
       "dependencies": [
         "website:src/components/VoiceReply.tsx",
         "website:src/components/DocumentFileLink.tsx",
@@ -8178,10 +7870,9 @@
     },
     {
       "path": "website:src/pages/admin/AdminWalletPage.tsx",
-      "sha256": "8784be9f561fdced84bed3ea7c572afe16d83d4540c4eca7bbdabce9fb1e647d",
+      "sha256": "9fc73b47eecba0aba31296184c9ce2d28049eea330607715ca17739e32b7daee",
       "dependencies": [
         "website:src/lib/api.ts",
-        "website:src/components/admin/ReferralPolicies.tsx",
         "website:src/hooks/useLanguage.ts",
         "website:src/utils/errors.ts"
       ],
@@ -8202,7 +7893,7 @@
     },
     {
       "path": "website:src/pages/auth/AccountSecurityPage.tsx",
-      "sha256": "e12095fb5214833c2dcf4e774dd96392a7629c2028413523301f7b4163ad3910",
+      "sha256": "13f5361e15b5ca5a3b57cfa213eaaaef43cb48b395d7763a24170c7a651cc8d4",
       "dependencies": [
         "website:src/components/auth/IdentitySettings.tsx",
         "website:src/lib/api.ts",
@@ -8227,7 +7918,7 @@
     },
     {
       "path": "website:src/pages/auth/ForgotPasswordPage.tsx",
-      "sha256": "36b50c76fe3ee1e5456c223a2f42def9460639ffde8ba78cc2931e626541dfd9",
+      "sha256": "162aad9515021347d895f6d8d7548c2626dc35d718bb467bb332a1e62ab981a1",
       "dependencies": [
         "website:src/components/forms/FormInput.tsx",
         "website:src/components/forms/PasswordStrengthBar.tsx",
@@ -8271,7 +7962,7 @@
     },
     {
       "path": "website:src/pages/auth/RegisterPage.tsx",
-      "sha256": "787a6fb2a3f1c4131576a05e5112c30995e5b698a334b1ab0d294b051c4cd9df",
+      "sha256": "96673228c189222c3596dd828bdd226f40e8e0c9a53f3b9499dbee6cead27b17",
       "dependencies": [
         "website:src/components/auth/GoogleSignInButton.tsx",
         "website:src/components/forms/FormInput.tsx",
@@ -8288,7 +7979,7 @@
     },
     {
       "path": "website:src/pages/BecomeAgentPage.tsx",
-      "sha256": "776f309a9792a990cec2475be99ac586fe23c8a6ca8b9aad6ed0dc9491a6e8b1",
+      "sha256": "73dc94e2b10b2192d8a513937e63a668b2f29e38b9f4f3b6b8221cc137c70953",
       "dependencies": [
         "website:src/components/seo/Seo.tsx",
         "website:src/hooks/useAuth.ts",
@@ -8303,7 +7994,7 @@
     },
     {
       "path": "website:src/pages/BlogCategoryPage.tsx",
-      "sha256": "2c38509d4d0e7db6bc4d3ac5f16aab60c91518efedeb665f7cfac20646518373",
+      "sha256": "a077dc3e2bf4de44688eb351c00b18427bad98c8dcaeeb7010adea0ee8e93c7d",
       "dependencies": [
         "website:src/components/seo/Seo.tsx",
         "website:src/hooks/useLanguage.ts",
@@ -8316,7 +8007,7 @@
     },
     {
       "path": "website:src/pages/ConsultationsPage.tsx",
-      "sha256": "675d824903c6e6d56bb91edb7d59390fb5934a1b6d3c113b01b9ffb4eae1303b",
+      "sha256": "a34f36e444f51723cc2d89eff824b0e9982aee5950f7c859c020f691416f9a98",
       "dependencies": [
         "website:src/lib/api.ts",
         "website:src/hooks/useLanguage.ts",
@@ -8389,7 +8080,7 @@
     },
     {
       "path": "website:src/pages/HomePage.tsx",
-      "sha256": "2e23f962064477b787038d0eb9461e20f3c654f6242fe13bc4882bc9240509e5",
+      "sha256": "106b8a55aa6347cefd23bb8ace1bb54bf04815e0d4ba6e1cce0817342b1d20e7",
       "dependencies": [
         "website:src/utils/roleHome.ts",
         "website:src/components/marketing/HeroSection.tsx",
@@ -8424,7 +8115,7 @@
     },
     {
       "path": "website:src/pages/OurEventPage.tsx",
-      "sha256": "2c656bac60b1da6d400c6d95f61bfdbbcb6ae61306496d3312bbc31dc41fd00a",
+      "sha256": "934e4a8bbac2ea3fab59fe593ac72371c8bae6f7d73f468476d0b4b10dcbe6cc",
       "dependencies": [
         "website:src/components/forms/PhoneNumberField.tsx",
         "website:src/components/seo/Seo.tsx",
@@ -8442,7 +8133,7 @@
     },
     {
       "path": "website:src/pages/OurStoryPage.tsx",
-      "sha256": "4acd0945815d8edf96e3fff017d6492c411f96c27977ee5568ff54db07c0a4f3",
+      "sha256": "460500a63fec3eb56d979c59e23c28ef575011e4bebe95a1a4d5b8acd43fb37d",
       "dependencies": [
         "website:src/components/seo/Seo.tsx",
         "website:src/hooks/useLanguage.ts",
@@ -8456,7 +8147,7 @@
     },
     {
       "path": "website:src/pages/parent/ParentChildOverviewPage.tsx",
-      "sha256": "c1ec7e571703f760a58d9a06f46e93b20bcf5f506ea25cda2da216e903b53948",
+      "sha256": "eb212677744e1a673e0666620e441ef874283d5965702530034081a636e2189d",
       "dependencies": [
         "website:src/components/ApplicationStatusBadge.tsx",
         "website:src/services/parentService.ts",
@@ -8469,7 +8160,7 @@
     },
     {
       "path": "website:src/pages/parent/ParentDashboardPage.tsx",
-      "sha256": "620978337cc75d0ac562aabbae561a4ca5064eb33b7b9e52e40a06a675428e04",
+      "sha256": "3e57a782f15cb5f3be86b7f8a722a4ce40f84ab7ada23c12feae73e015de1d56",
       "dependencies": [
         "website:src/services/parentService.ts",
         "website:src/utils/errors.ts",
@@ -8493,7 +8184,7 @@
     },
     {
       "path": "website:src/pages/partner/PartnerDashboardPage.tsx",
-      "sha256": "cbb74be6d5fbb8787e69ab7871df5aac6c5d8272d1d14c27d85e3f09082abda8",
+      "sha256": "0ee27fe25f132aa505b75a1c77183170e7ff9c24db251c622dee7a6ea13481f2",
       "dependencies": [
         "website:src/components/dashboard/StatsCard.tsx",
         "website:src/components/EmptyState.tsx",
@@ -8505,20 +8196,10 @@
       "routes": []
     },
     {
-      "path": "website:src/pages/partner/PartnerKnowledgeBasePage.test.tsx",
-      "sha256": "6259f813ee8940fc7186267570064f76edc327287c02c1be6825adb999c19416",
-      "dependencies": [
-        "website:src/pages/partner/PartnerKnowledgeBasePage.tsx"
-      ],
-      "screens": [],
-      "routes": []
-    },
-    {
       "path": "website:src/pages/partner/PartnerKnowledgeBasePage.tsx",
-      "sha256": "dabc2db0e652580a051527276256f0576f9ec2f691b74d107252700d5ef8cf28",
+      "sha256": "edfd359d7ad630ffd2a274402506f00e50e7072ca1bdd30fdc45e503a129af08",
       "dependencies": [
         "website:src/components/EmptyState.tsx",
-        "website:src/components/DocumentFileLink.tsx",
         "website:src/services/partnerService.ts",
         "website:src/hooks/useLanguage.ts",
         "website:src/utils/errors.ts"
@@ -8553,7 +8234,7 @@
     },
     {
       "path": "website:src/pages/partner/PartnerReferralPage.tsx",
-      "sha256": "59f6dccc632fff4ada2a75c97049900f4402b2e3868210e7e8c08adaa4edfad1",
+      "sha256": "9e92f0ed42604e4b69844f50424df5b97d04e304f5b15d56c727d8723e6bc1c2",
       "dependencies": [
         "website:src/components/dashboard/StatsCard.tsx",
         "website:src/services/partnerService.ts",
@@ -8651,7 +8332,7 @@
     },
     {
       "path": "website:src/pages/partner/PartnerWalletPage.tsx",
-      "sha256": "95ad85d6331990ff547505eb6993360ad02afdf40f13e7b0b1975e858fd57bdc",
+      "sha256": "2cf64029bc320de6070221f2c55e4e1c3fecc26c580b710cb192b6bdce94fcf0",
       "dependencies": [
         "website:src/components/dashboard/StatsCard.tsx",
         "website:src/components/EmptyState.tsx",
@@ -8687,7 +8368,7 @@
     },
     {
       "path": "website:src/pages/ProgramDetailsPage.tsx",
-      "sha256": "a520b1d49c5342272d96fe3353f906c9d17d2832100d89eec0c5c1a52b6524f2",
+      "sha256": "1bcb8665e4e0768e01c62827c566a4e9e800f759de3757bf0baf5f848ca13d53",
       "dependencies": [
         "website:src/components/forms/DocumentPicker.tsx",
         "website:src/components/forms/FormInput.tsx",
@@ -8713,9 +8394,8 @@
     },
     {
       "path": "website:src/pages/ProgramsPage.tsx",
-      "sha256": "03055017aeb71d490647e4a992c7380d6445e0561704fd88e5ae6b40987707ad",
+      "sha256": "436b6db36a77cd216edfdf1077603f1c9c614b807cecf0186893d4d95e343dcc",
       "dependencies": [
-        "website:src/components/ContentLoading.tsx",
         "website:src/components/marketing/ProgramCard.tsx",
         "website:src/components/marketing/SearchFilter.tsx",
         "website:src/constants/programOptions.ts",
@@ -8832,7 +8512,7 @@
     },
     {
       "path": "website:src/pages/student/StudentBecomeAgentPage.tsx",
-      "sha256": "1a870ddad5e7ee1e6148cd1055cdb1832f0a2a2dd900285240393058204d944b",
+      "sha256": "74e87f9004fe079f3c797f8d4333fd52f05c4a1f7aa1122de4f1db357839f4c9",
       "dependencies": [
         "website:src/hooks/useLanguage.ts",
         "website:src/hooks/useSiteSettings.ts",
@@ -8856,7 +8536,7 @@
     },
     {
       "path": "website:src/pages/student/StudentDashboardPage.tsx",
-      "sha256": "ce06ac64280a6ebab47be9adbc28aca38c2f106ab7c9619b0dc680391b04cb3d",
+      "sha256": "761d9a4851101a89aed621ab7d35947b63ed3ea9504413e14e9c8e52cdfe327c",
       "dependencies": [
         "website:src/components/ApplicationStatusBadge.tsx",
         "website:src/components/EmptyState.tsx",
@@ -9003,7 +8683,7 @@
     },
     {
       "path": "website:src/pages/student/StudentProfilePage.tsx",
-      "sha256": "7a4b05c6435211b4c95c7f991aa221ec37621bf8ce25adf5b9e8eaf273d716ed",
+      "sha256": "4da04b8eb680e70983380b309c535f84734588f5f734509946a5ab67895dfe69",
       "dependencies": [
         "website:src/components/forms/DateOfBirthField.tsx",
         "website:src/components/forms/FormInput.tsx",
@@ -9080,7 +8760,7 @@
     },
     {
       "path": "website:src/pages/student/StudentVisaCenterPage.tsx",
-      "sha256": "e1021094e8fcce51e0997230acc059d01f9a75dc192bbf7150e250e3ac2e1d1d",
+      "sha256": "c40a31388b681ac1c8379faea2daacadeb9f38448aa8bae8d619effa1cd5d51e",
       "dependencies": [
         "website:src/components/EmptyState.tsx",
         "website:src/hooks/useLanguage.ts",
@@ -9093,7 +8773,7 @@
     },
     {
       "path": "website:src/pages/student/StudentWalletPage.tsx",
-      "sha256": "7e662454d5ed43a10e55f0e9d9ff2ea617035e92f239950949e3fe7878478c85",
+      "sha256": "e659b089d8681beb6ba9785343e675f9a34897434cf3205b89b4a875bf20ca8c",
       "dependencies": [
         "website:src/lib/api.ts",
         "website:src/services/studentService.ts",
@@ -9129,9 +8809,8 @@
     },
     {
       "path": "website:src/pages/UniversitiesPage.tsx",
-      "sha256": "f009681c388c4fa5d04cf03d52b55c05d8c7ffaec5dbec5f3969fa0f7a3d5450",
+      "sha256": "05e6551ba1f6d7ae99f6f610d7846ab9700382831196ef00504c43ed4f793ced",
       "dependencies": [
-        "website:src/components/ContentLoading.tsx",
         "website:src/components/content/ArticleContentSection.tsx",
         "website:src/components/marketing/UniversityCard.tsx",
         "website:src/components/seo/Seo.tsx",
@@ -9196,12 +8875,12 @@
     },
     {
       "path": "website:src/routes/AppRoutes.tsx",
-      "sha256": "f06177a9814de6338deca86cc1264eccb565e560a069218a97bb1fb6e132ab59",
+      "sha256": "9236e7f1a04214ab746437914a09975f0ea4928007d3876d70a28079320a480a",
       "dependencies": [
         "website:src/layouts/MainLayout.tsx",
         "website:src/layouts/DashboardLayout.tsx",
         "website:src/components/ProtectedRoute.tsx",
-        "website:src/components/ContentLoading.tsx"
+        "website:src/hooks/useLanguage.ts"
       ],
       "screens": [],
       "routes": [
@@ -9321,7 +9000,7 @@
     },
     {
       "path": "website:src/seo/site.ts",
-      "sha256": "5276d7d113abbfe072d0fc04b42d74936c2b503e83ebd3b5dd88cf81d7933ac2",
+      "sha256": "08b02d41b0213951d03a067e8ea5de98aedf242a0c47fa77b540aa3d07e73f10",
       "dependencies": [
         "website:src/context/LanguageContext.tsx"
       ],
@@ -9330,7 +9009,7 @@
     },
     {
       "path": "website:src/services/adminService.ts",
-      "sha256": "5a71d47f25676815725565c2d7b69e825bafecdb95983933c6b0503d91b87a0b",
+      "sha256": "680e9f188c844b67477a2a456265d94d50ef8622936b412f5347e1a1c9a2ce42",
       "dependencies": [
         "website:src/lib/api.ts"
       ],
@@ -9339,7 +9018,7 @@
     },
     {
       "path": "website:src/services/applicationService.ts",
-      "sha256": "4a6e1bc8c3d21c81621889fb9f26a12d8393ade6d3940b4e7574854708779717",
+      "sha256": "2e02bf1bad13dbd0566698fae788c9370f53c3dcb5e045efd0fa7913786f13d7",
       "dependencies": [
         "website:src/lib/api.ts"
       ],
@@ -9348,7 +9027,7 @@
     },
     {
       "path": "website:src/services/authService.ts",
-      "sha256": "76ec7f5934f31b989ae852e84eadc0021439230cd6d14f5e4c101c8a6bf1b2c5",
+      "sha256": "420325fdca128f8d59eff67556b90d6b07a8d57a897a5c1f2d5e998e91cef616",
       "dependencies": [
         "website:src/lib/api.ts"
       ],
@@ -9403,7 +9082,7 @@
     },
     {
       "path": "website:src/services/programService.ts",
-      "sha256": "f519705dda873a9eaf58c447c5f11048ee2b6de8bb04c9883754a456d3df3879",
+      "sha256": "e73e9094d3903c18b50ebadba5192f5fa5ca18f493f030dd8c95fc1affbbc44f",
       "dependencies": [
         "website:src/lib/api.ts"
       ],
@@ -9430,7 +9109,7 @@
     },
     {
       "path": "website:src/services/universityService.ts",
-      "sha256": "ee6ae1f1fc094a98977b97cbfd688b7caf16257346301e1b8a8e8fc9226e656f",
+      "sha256": "9f782e619b63acca2628fc9bd44af5a4fbba99958164e837adec962dd30627f8",
       "dependencies": [
         "website:src/lib/api.ts"
       ],
@@ -9446,7 +9125,7 @@
     },
     {
       "path": "website:src/types/index.ts",
-      "sha256": "eb31269d44a331235910e2138f7b141d297accc9f0b3fa5efa4ddb99e7595678",
+      "sha256": "dd6fd14af53222d689487a1f70784bb7e2687b9e83218e00ab607d5873ba0db2",
       "dependencies": [
         "website:src/hooks/useStatusCatalog.ts"
       ],
@@ -9455,7 +9134,7 @@
     },
     {
       "path": "website:src/utils/dashboardTranslations.ts",
-      "sha256": "66162f16c4e11237f791c85429b0958b7870d896b10b2e036ea43a4173371102",
+      "sha256": "4dfedb9502bd859e374ca671eed8e49c594229df0cfcff6808fc6ac31ba09e53",
       "dependencies": [
         "website:src/context/LanguageContext.tsx",
         "website:src/seo/site.ts"

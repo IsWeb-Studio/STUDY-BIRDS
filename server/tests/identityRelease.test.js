@@ -23,10 +23,21 @@ test("identity: signed passkeys, Apple nonce, SMS ownership, scholarship workflo
   process.env.TWILIO_AUTH_TOKEN = "test";
   process.env.TWILIO_VERIFY_SERVICE_SID = "test";
   const originalFetch = global.fetch;
+  // identityRoutes sends OTPs through cashMisrSms, which talks over node:https
+  // rather than fetch, so the Twilio fetch mock below cannot intercept it (the
+  // provider was swapped and this test still mocked Twilio). Stub the module
+  // directly and make the generated code deterministic.
+  const sms = require("../src/utils/cashMisrSms");
+  const originalSms = { ready: sms.ready, send: sms.send, generate: sms.generate };
   let mongo,
     server,
     smsCalls = 0;
   try {
+    sms.ready = () => true;
+    sms.generate = () => "123456";
+    sms.send = async () => {
+      smsCalls += 1;
+    };
     mongo = await MongoMemoryServer.create({ instance: { ip: "127.0.0.1" } });
     await mongoose.connect(mongo.getUri());
     const jose = await import("jose");
@@ -56,10 +67,6 @@ test("identity: signed passkeys, Apple nonce, SMS ownership, scholarship workflo
     const emails = [];
     mailer.isMailerConfigured = () => true;
     mailer.sendContactEmail = async (mail) => emails.push(mail);
-    const sms = require('../src/utils/cashMisrSms');
-    sms.ready = () => true;
-    sms.generate = () => '123456';
-    sms.send = async () => { smsCalls++; };
     const app = require("../src/app");
     const User = require("../src/models/User");
     const {
@@ -298,6 +305,8 @@ test("identity: signed passkeys, Apple nonce, SMS ownership, scholarship workflo
       { code: "123456" },
       400,
     );
+    // One outbound SMS. Twilio used to add a remote VerificationCheck per confirm
+    // attempt (hence 3); CashMisr verifies locally against an HMAC of the code.
     assert.equal(smsCalls, 1);
     process.env.CLIENT_URL = "https://example.test";
     const verifier = crypto.randomBytes(32).toString("base64url");
@@ -406,6 +415,7 @@ test("identity: signed passkeys, Apple nonce, SMS ownership, scholarship workflo
     );
   } finally {
     global.fetch = originalFetch;
+    Object.assign(sms, originalSms);
     if (server) await new Promise((resolve) => server.close(resolve));
     await mongoose.disconnect();
     if (mongo) await mongo.stop();

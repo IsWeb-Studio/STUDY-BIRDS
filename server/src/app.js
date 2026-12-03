@@ -24,13 +24,6 @@ const {
 const ExhibitionArticle = require("./models/ExhibitionArticle");
 
 const app = express();
-// Short-lived count cache is separate from business data and invalidates after writes.
-app.use('/api', (req, res, next) => {
-  if (!['GET', 'HEAD', 'OPTIONS'].includes(req.method) && !req.path.endsWith('/states')) {
-    res.on('finish', () => { if (res.statusCode >= 200 && res.statusCode < 300) require('./utils/readSummaryCache').clear(); });
-  }
-  next();
-});
 const { requestSafety, safeResponses } = require('./middleware/requestSafety');
 app.disable('x-powered-by');
 app.use(safeResponses);
@@ -70,8 +63,6 @@ app.use(
       callback(new Error("Origin not allowed by CORS"));
     },
     credentials: true,
-      // Reuse successful browser preflights without caching application data.
-      maxAge: 600,
   })
 );
 app.use(express.json({ limit: '100kb', verify: (req, res, buffer) => {
@@ -186,12 +177,11 @@ app.use('/api/push-tokens', requireDatabaseConnection, require('./routes/pushRou
 app.use('/api/community', requireDatabaseConnection, require('./routes/communityRoutes'));
 app.use('/api/safety', requireDatabaseConnection, require('./routes/safetyRoutes'));
 app.use('/api/voice', requireDatabaseConnection, require('./routes/voiceRoutes'));
-app.use('/api/admin/push-announcements', requireDatabaseConnection, require('./routes/pushAnnouncementRoutes'));
 app.use('/api/stories', requireDatabaseConnection, require('./routes/storyRoutes'));
 app.use('/api/friends', requireDatabaseConnection, require('./routes/friendRoutes'));
+app.use('/api/admin/push-announcements', requireDatabaseConnection, require('./routes/pushAnnouncementRoutes'));
 app.use("/api/admin", requireDatabaseConnection, adminRoutes);
 app.use('/api/crm', requireDatabaseConnection, require('./routes/crmRoutes'));
-app.use('/api/shared-read', requireDatabaseConnection, require('./routes/sharedReadRoutes'));
 app.use("/api/content", requireDatabaseConnection, contentRoutes);
 // NEW paths — brand new prefixes, cannot shadow or be shadowed by anything above.
 app.use("/api/parents", requireDatabaseConnection, parentRoutes);

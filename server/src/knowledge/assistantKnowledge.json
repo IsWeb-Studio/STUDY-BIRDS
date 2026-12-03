@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "version": "2026.10.23.3",
-  "reviewedAt": "2026-10-31",
+  "reviewedAt": "2026-10-30",
   "entries": [
     {
       "id": "applications",
@@ -250,13 +250,11 @@
       "steps": {
         "ar": [
           "افتح أيقونة الإشعارات أعلى التطبيق لعرض تنبيهاتك، أو حسابي ثم الإعدادات ثم تفضيلات الإشعارات لاختيار الفئات المتاحة.",
-          "إذا لم تصل التنبيهات تحقق من إذن إشعارات COVEY في إعدادات الجهاز والاتصال وتفضيلات الحساب. لا يمكن ضمان وصول تنبيه لجهاز رفض الإذن. تنبيهات الأمان والمساعدة العاجلة تتبع الخيارات الإلزامية المعروضة.",
-          "الرسائل غير المكتومة ولايكات الستوري تظهر في صندوق الإشعارات. وصول إشعار النظام يحتاج إذن الهاتف واشتراك الإشعارات؛ فئة المجتمع تتحكم بلايكات الستوري ورسائل الطلاب، وفئة الدعم برسائل الدعم. الضغط على إشعار الرسالة يفتح المحادثة للحساب المخوّل، وإشعار إعجاب الستوري يفتح المشاهدات والتفاعلات لصاحبها."
+          "إذا لم تصل التنبيهات تحقق من إذن إشعارات COVEY في إعدادات الجهاز والاتصال وتفضيلات الحساب. لا يمكن ضمان وصول تنبيه لجهاز رفض الإذن. تنبيهات الأمان والمساعدة العاجلة تتبع الخيارات الإلزامية المعروضة."
         ],
         "en": [
           "Open the top notification icon to see alerts, or My Account, Settings, Notification preferences for available categories.",
-          "If alerts do not arrive, check the device notification permission for COVEY, connectivity and your account preferences. Delivery cannot be guaranteed for a device that denies permission. Security and urgent-support alerts follow the mandatory settings shown.",
-          "Unmuted messages and story likes appear in the inbox. System push requires device permission and a subscribed device. Community preferences control story likes and student messages; Support preferences control support messages. Message taps open the authorized conversation; a story-like tap opens the owner-only viewer list."
+          "If alerts do not arrive, check the device notification permission for COVEY, connectivity and your account preferences. Delivery cannot be guaranteed for a device that denies permission. Security and urgent-support alerts follow the mandatory settings shown."
         ]
       },
       "location": {
@@ -266,11 +264,7 @@
       "screen": "profile_account/notification_preferences_screen.dart",
       "sources": [
         "mobile:lib/screens/profile_account/notification_preferences_screen.dart",
-        "mobile:lib/screens/home_journey/notifications_screen.dart",
-        "server:src/models/Notification.js",
-        "server:src/routes/mobileMessagingRoutes.js",
-        "server:src/routes/storyRoutes.js",
-        "mobile:lib/core/utils/notification_links.dart"
+        "mobile:lib/screens/home_journey/notifications_screen.dart"
       ],
       "roles": [
         "student"
@@ -304,14 +298,12 @@
         "ar": [
           "افتح مجتمع الطلاب من الشريط السفلي لعرض المنشورات والتعليقات والتفاعلات.",
           "زر منشور جديد موجود أسفل صفحة المجتمع مع بقاء مساعد COVEY AI. النص مطلوب والصورة اختيارية.",
-          "اضغط اسم الناشر أو صورته لفتح حسابه؛ منشوراته بطاقات صغيرة والضغط عليها يفتح المنشور الأصلي.",
-          "إعلانات الإدارة تظهر في بانر فوق فلاتر المنشورات عند وجود إعلان نشط مخصص للمجتمع. اسحب للتحديث لرؤية التغييرات. الإعلان منفصل عن منشورات الإدارة."
+          "اضغط اسم الناشر أو صورته لفتح حسابه؛ منشوراته بطاقات صغيرة والضغط عليها يفتح المنشور الأصلي."
         ],
         "en": [
           "Open Student Community from bottom navigation to see posts, comments and reactions.",
           "New post is at the bottom of Community alongside COVEY AI. Post text is required; an image is optional.",
-          "Tap an author name or avatar to open their profile. Their posts are compact tiles; tap one to open the original post.",
-          "Active administration adverts assigned to Community appear in a banner above the post filters. Pull to refresh changes. Adverts are separate from Administration posts."
+          "Tap an author name or avatar to open their profile. Their posts are compact tiles; tap one to open the original post."
         ]
       },
       "location": {
@@ -322,9 +314,7 @@
       "sources": [
         "mobile:lib/screens/stories/student_stories.dart",
         "mobile:lib/screens/profile_account/my_streak.dart",
-        "mobile:lib/screens/community/student_community_hub.dart",
-        "mobile:lib/screens/home_journey/student_banner_carousel.dart",
-        "server:src/controllers/bannerController.js"
+        "mobile:lib/screens/community/student_community_hub.dart"
       ],
       "roles": [
         "student"
@@ -765,21 +755,19 @@
         "مين شاف"
       ],
       "description": {
-        "ar": "تظهر الستوري أعلى الرئيسية. اختر صورة ثم عدّلها بالكتابة والرسم وملصقات الإيموجي والقص والفلاتر. يمكنك إضافة ملف صوت MP3 أو M4A أو WAV من الجهاز، حتى 60 ثانية و10 ميجابايت. راجع المعاينة ثم اضغط نشر الستوري. الإلغاء لا ينشر شيئًا. للأدمن يبقى اختيار الجمهور قبل النشر.",
-        "en": "Stories appear above Home. Choose a photo, then edit text, drawing, emoji stickers, crop and filters. Optionally attach a device MP3, M4A or WAV file up to 60 seconds and 10 MB. Review the preview and tap Publish story. Cancel publishes nothing. Administrators still select an audience before publishing."
+        "ar": "تظهر الستوريات أعلى الرئيسية. اضغط ستوري جديدة واختر الصورة لنشرها مباشرة وفق التأكيدات والصلاحيات المعروضة؛ حساب الأدمن مستثنى من هذا المسار.",
+        "en": "Stories appear above the home dashboard. Tap New story and choose an image to publish directly using the shown permissions and confirmations; this flow excludes administrators."
       },
       "steps": {
         "ar": [
-          "تظهر الستوري أعلى الرئيسية. اختر صورة ثم عدّلها بالكتابة والرسم وملصقات الإيموجي والقص والفلاتر. يمكنك إضافة ملف صوت MP3 أو M4A أو WAV من الجهاز، حتى 60 ثانية و10 ميجابايت. راجع المعاينة ثم اضغط نشر الستوري. الإلغاء لا ينشر شيئًا. للأدمن يبقى اختيار الجمهور قبل النشر.",
+          "تظهر الستوريات أعلى الرئيسية. اضغط ستوري جديدة واختر الصورة لنشرها مباشرة وفق التأكيدات والصلاحيات المعروضة؛ حساب الأدمن مستثنى من هذا المسار.",
           "لعرض قصة اضغط صورتها. تفاعل القلب يظهر فورًا مبدئيًا ثم يؤكده السيرفر؛ فشل الاتصال يعيد الحالة السابقة.",
-          "لعرض مشاهدين قصتك افتحها واضغط عدد المشاهدات. لا يمكنك الاطلاع على مشاهدي قصة شخص آخر.",
-          "لايك الستوري ينشئ إشعارًا لصاحب الستوري مرة واحدة؛ إعجابك بستوريك لا ينبهك. في قائمة المشاهدات يظهر قلب بجانب الشخص الذي أعجب بالستوري."
+          "لعرض مشاهدين قصتك افتحها واضغط عدد المشاهدات. لا يمكنك الاطلاع على مشاهدي قصة شخص آخر."
         ],
         "en": [
-          "Stories appear above Home. Choose a photo, then edit text, drawing, emoji stickers, crop and filters. Optionally attach a device MP3, M4A or WAV file up to 60 seconds and 10 MB. Review the preview and tap Publish story. Cancel publishes nothing. Administrators still select an audience before publishing.",
+          "Stories appear above the home dashboard. Tap New story and choose an image to publish directly using the shown permissions and confirmations; this flow excludes administrators.",
           "Tap a story to view it. A heart updates immediately while the server confirms it; a failed request rolls it back.",
-          "Open your own story and tap the view count for its viewers. Other people’s viewer lists are private.",
-          "A first story like notifies its author once. Liking your own story does not notify you. A heart in the viewer list marks a viewer who liked it."
+          "Open your own story and tap the view count for its viewers. Other people’s viewer lists are private."
         ]
       },
       "location": {
@@ -790,9 +778,7 @@
       "sources": [
         "mobile:lib/screens/stories/student_stories.dart",
         "server:src/routes/storyRoutes.js",
-        "mobile:lib/screens/stories/story_viewers_screen.dart",
-        "mobile:lib/screens/stories/story_photo_editor.dart",
-        "server:src/utils/storyAudioUpload.js"
+        "mobile:lib/screens/stories/story_viewers_screen.dart"
       ],
       "roles": [
         "student"
@@ -937,15 +923,13 @@
           "افتح الغمّازة من الشريط السفلي.",
           "اختر اللعب بجهاز واحد لأربعة أشخاص حقيقيين على الأقل وتناوبوا على الكروت سرًا؛ أو أنشئ غرفة بالكود لأجهزة متعددة.",
           "لعب المجموعة يحتاج 4 لاعبين على الأقل والجميع جاهز؛ لا تشارك دورك السري.",
-          "افتح زر قواعد اللعبة؛ ويمكن تفعيل مؤثرات التوزيع والخروج والتصويت من الصوت والاهتزاز.",
-          "من الصوت والاهتزاز فعّل اهتزاز خفيف لتجربة نبضة قصيرة. الخيار يعمل فقط على جهاز يدعم الاهتزاز؛ إعدادات الهاتف قد تؤثر عليه. الصوت والاهتزاز خياران مستقلان."
+          "افتح زر قواعد اللعبة؛ ويمكن تفعيل مؤثرات التوزيع والخروج والتصويت من الصوت والاهتزاز."
         ],
         "en": [
           "Open The Winker from bottom navigation.",
           "Choose one-device play for at least four real people and pass private cards in turn, or create a code room for multiple devices.",
           "Group play requires at least 4 ready players. Keep your secret role private.",
-          "Open Game rules. Enable dealing, elimination and voting effects from Sound and vibration.",
-          "Enable Light vibration in Sound and vibration to try a short pulse. A supported physical device is required and device settings may affect it. Sound and vibration are independent options."
+          "Open Game rules. Enable dealing, elimination and voting effects from Sound and vibration."
         ]
       },
       "location": {
@@ -958,8 +942,7 @@
         "server:src/routes/winkRoutes.js",
         "mobile:lib/screens/games/wink_local_screen.dart",
         "mobile:lib/screens/games/wink_local_game.dart",
-        "mobile:lib/screens/games/wink_feedback.dart",
-        "mobile:lib/screens/games/wink_haptics.dart"
+        "mobile:lib/screens/games/wink_feedback.dart"
       ],
       "roles": [
         "student"
@@ -2069,15 +2052,11 @@
       "steps": {
         "ar": [
           "راجع الطلاب ومراحل طلباتهم المتاحة في لوحة الوكيل.",
-          "استخدم إضافة طالب أو محفظتي أو العمولة المعروضة ضمن صلاحياتك؛ المساعد لا يعدل أسعارًا أو يحوّل أموالًا.",
-          "من محفظتي راجع المتاح والعمولات المعلقة والمبالغ المحجوزة للسحب. طلب مراجعة رصيد أو عمولة يفتح تذكرة عمولات ولا يضيف رصيدًا فورًا. طلب السحب يحجز المبلغ؛ الرفض يحرره وتسجيل التحويل الفعلي يخصمه مرة واحدة.",
-          "الأدمن يدخل قسم السحوبات ثم إضافة أو تسوية رصيد وكيل ويسجل المبلغ المعتمد ومعرّف الوكيل والسبب. الموافقة على السحب لا تحول أموالًا تلقائيًا؛ تُسجل حالة تم التحويل بعد التحويل الخارجي الفعلي."
+          "استخدم إضافة طالب أو محفظتي أو العمولة المعروضة ضمن صلاحياتك؛ المساعد لا يعدل أسعارًا أو يحوّل أموالًا."
         ],
         "en": [
           "Review your permitted students and application stages in the Agent dashboard.",
-          "Use Add student, My wallet or the displayed commission controls within your permissions; the assistant changes no prices or funds.",
-          "My wallet shows available funds, pending commissions and payout reservations. Request a balance or commission review creates a Commission support ticket, not immediate credit. A payout request reserves funds; rejection releases them and recording the actual payment deducts them once.",
-          "Admins use Payout requests then Agent wallet adjustment to record approved credits or debits with an agent ID and reason. Approval does not transfer money; record Paid only after the actual external transfer."
+          "Use Add student, My wallet or the displayed commission controls within your permissions; the assistant changes no prices or funds."
         ]
       },
       "location": {
@@ -2087,11 +2066,7 @@
       "screen": "roles/agent_dashboard_screen.dart",
       "sources": [
         "mobile:lib/screens/roles/agent_dashboard_screen.dart",
-        "server:src/routes/partnerRoutes.js",
-        "server:src/utils/agentWallet.js",
-        "server:src/controllers/agentWalletController.js",
-        "mobile:lib/screens/roles/admin_wallet_screen.dart",
-        "website:src/components/admin/AgentWalletAdjustment.tsx"
+        "server:src/routes/partnerRoutes.js"
       ],
       "roles": [
         "partner"
@@ -2408,14 +2383,12 @@
         "ar": [
           "افتح تفاصيل البرنامج واختر التقديم على البرنامج.",
           "راجع المعلومات والمستندات المطلوبة لهذا البرنامج تحديدًا، ثم اضغط مراجعة وإرسال الطلب.",
-          "اقرأ نافذة التأكيد قبل إرسال الطلب بنفسك؛ المساعد لا يرسله.",
-          "في نموذج التقديم على الموقع، كود الوكيل اختياري. أدخله إن وجد أو اتركه فارغًا. يُتحقق من الكود ويُحفظ مع الطلب دون تغيير إحالة تسجيل الطالب. يمكن للوكيل نسخ كوده من ملفه الشخصي في الموقع."
+          "اقرأ نافذة التأكيد قبل إرسال الطلب بنفسك؛ المساعد لا يرسله."
         ],
         "en": [
           "Open program details and choose Apply to program.",
           "Check your information and the documents required for that specific program, then choose Review and submit.",
-          "Read the confirmation before sending it yourself; the assistant cannot submit it.",
-          "On the website application form, Agent referral code is optional. Enter the agent code if provided, or leave it blank. The code is verified and saved with this application; it does not replace the student signup referral. Agents can copy their code from their website profile."
+          "Read the confirmation before sending it yourself; the assistant cannot submit it."
         ]
       },
       "location": {
@@ -2571,14 +2544,12 @@
         "ar": [
           "من مجتمع الطلاب اضغط منشور جديد أسفل الصفحة.",
           "املأ نص المنشور المعلّم بإجباري؛ العنوان والصورة اختياريان. راجع المحتوى ثم انشر؛ لا يستطيع المساعد نشره عنك.",
-          "عند إضافة صورة يفتح محرّر الصورة للكتابة والرسم وملصقات الإيموجي والقص والفلاتر. اضغط استخدام الصورة للعودة للمنشور، ويمكنك تعديلها مجددًا بزر تعديل الصورة قبل النشر. الإلغاء يحافظ على المرفق السابق. الصورة اختيارية، والصوت متاح للستوري فقط.",
           "كل المنشورات يعرض المحتوى المتاح، ومنشوراتي يعرض منشوراتك، ومنشورات الإدارة يعرض منشورات الأدمن فقط.",
           "إذا ظهرت خدمة النشر غير متاحة، احتفظ بالنص ولا تكرر الإرسال؛ تحقق من الاتصال وتحديث التطبيق وتواصل مع الدعم. قد يحتاج السيرفر تحديثًا؛ لا يعني ذلك أن منشورك نُشر."
         ],
         "en": [
           "In Student Community, tap New post at the bottom.",
           "Fill in the post text marked Required. The title and image are optional. Review and publish yourself; the assistant cannot publish for you.",
-          "Adding a photo opens the photo editor for text, drawing, emoji stickers, crop and filters. Use photo returns the edited image to the draft; Edit photo reopens it before publishing. Cancel preserves the previous attachment. Images remain optional; soundtracks are available for stories only.",
           "All posts shows available content, My posts shows yours, and Administration posts shows only posts authored by an administrator.",
           "If publishing is unavailable, keep your text and avoid duplicate submissions. Check connectivity and app updates, then contact support. The server may need an update; this message does not confirm publication."
         ]
@@ -2592,8 +2563,7 @@
         "mobile:lib/screens/services_support/community_screen.dart",
         "mobile:lib/screens/community/student_community_hub.dart",
         "mobile:lib/screens/community/student_public_profile.dart",
-        "server:src/routes/communityRoutes.js",
-        "mobile:lib/screens/stories/story_photo_editor.dart"
+        "server:src/routes/communityRoutes.js"
       ],
       "roles": [
         "student"
@@ -2827,15 +2797,11 @@
       "steps": {
         "ar": [
           "من لوحة الإدارة افتح القسم المصرّح الذي يظهر لحسابك.",
-          "راجع السجلات والحقول المعروضة، واستخدم أزرار الإضافة أو التعديل أو المراجعة المتاحة فقط بعد التأكيد المطلوب. لا ينفذ المساعد تغييرًا أو تجاوزًا للصلاحيات.",
-          "من البنرات في إدارة المحتوى، أضف صورة الإعلان والعنوان ثم اختر مكان العرض: الرئيسية أو مجتمع الطلاب أو المكانين. فعّل الإعلان وحدد ترتيبه واحفظ. يمكنك تعديله أو إخفاؤه أو حذفه من نفس الصفحة على الهاتف والويب.",
-          "في إدارة البرامج على الويب، استخدم البحث وأزرار الصفحات للوصول للبرنامج. ظهور تأكيد الحفظ يعني نجاح الكتابة؛ إذا تعذر تحديث القائمة بعده أعد تحميل القائمة فقط، ولا تكرر إنشاء البرنامج."
+          "راجع السجلات والحقول المعروضة، واستخدم أزرار الإضافة أو التعديل أو المراجعة المتاحة فقط بعد التأكيد المطلوب. لا ينفذ المساعد تغييرًا أو تجاوزًا للصلاحيات."
         ],
         "en": [
           "Open the authorized section visible in your administration dashboard.",
-          "Review its records and fields, then use only the available create/edit/review controls with required confirmation. The assistant never mutates records or bypasses access controls.",
-          "In Content management → Banners, add the ad image and title, choose Home, Student Community or both, enable it and set its order, then save. Edit, hide or delete it from the same page on mobile or web.",
-          "In web program management, use search and page buttons to find a program. A save confirmation means the write succeeded; if the list fails to refresh afterward, reload the list only rather than creating the program again."
+          "Review its records and fields, then use only the available create/edit/review controls with required confirmation. The assistant never mutates records or bypasses access controls."
         ]
       },
       "location": {
@@ -2847,12 +2813,7 @@
         "mobile:lib/screens/roles/admin_content_crud_screens.dart",
         "mobile:lib/screens/roles/admin_simple_lists_screens.dart",
         "mobile:lib/screens/roles/generic_crud_screen.dart",
-        "server:src/routes/adminRoutes.js",
-        "server:src/controllers/bannerController.js",
-        "website:src/pages/admin/AdminBannersPage.tsx",
-        "website:src/pages/admin/AdminProgramsPage.tsx",
-        "server:src/controllers/programController.js",
-        "server:src/controllers/universityController.js"
+        "server:src/routes/adminRoutes.js"
       ],
       "roles": [
         "admin"
@@ -2885,13 +2846,11 @@
       "steps": {
         "ar": [
           "من لوحة الإدارة افتح القسم المصرّح الذي يظهر لحسابك.",
-          "راجع السجلات والحقول المعروضة، واستخدم أزرار الإضافة أو التعديل أو المراجعة المتاحة فقط بعد التأكيد المطلوب. لا ينفذ المساعد تغييرًا أو تجاوزًا للصلاحيات.",
-          "في صندوق طلبات الموقع، راجع بيانات المتقدم والمستندات في بطاقة الطلب، ثم استخدم قسم مراجعة الطلب لحفظ ملاحظة أو اختيار إجراء. افتح سجل الحالة لعرض التغييرات السابقة، واستخدم إدارة المتابعة والمستندات لأدوات المتابعة المتاحة."
+          "راجع السجلات والحقول المعروضة، واستخدم أزرار الإضافة أو التعديل أو المراجعة المتاحة فقط بعد التأكيد المطلوب. لا ينفذ المساعد تغييرًا أو تجاوزًا للصلاحيات."
         ],
         "en": [
           "Open the authorized section visible in your administration dashboard.",
-          "Review its records and fields, then use only the available create/edit/review controls with required confirmation. The assistant never mutates records or bypasses access controls.",
-          "In the website application inbox, review applicant details and documents in the application card, then use Review application to save a note or choose a review action. Expand Status timeline to see previous changes; use Manage follow-up and documents for the existing follow-up tools."
+          "Review its records and fields, then use only the available create/edit/review controls with required confirmation. The assistant never mutates records or bypasses access controls."
         ]
       },
       "location": {
@@ -3173,13 +3132,11 @@
       "steps": {
         "ar": [
           "من لوحة الإدارة افتح القسم المصرّح الذي يظهر لحسابك.",
-          "راجع السجلات والحقول المعروضة، واستخدم أزرار الإضافة أو التعديل أو المراجعة المتاحة فقط بعد التأكيد المطلوب. لا ينفذ المساعد تغييرًا أو تجاوزًا للصلاحيات.",
-          "في الموقع، افتح محفظة الطلاب لإدارة مكافأة الإحالة الافتراضية بالدولار وتخصيص مبلغ لصاحب كود معيّن. تُثبّت القيمة عند تسجيل الإحالة وتُصرف عند أول طلب جامعة؛ التعديل لا يغيّر مكافآت الإحالات السابقة."
+          "راجع السجلات والحقول المعروضة، واستخدم أزرار الإضافة أو التعديل أو المراجعة المتاحة فقط بعد التأكيد المطلوب. لا ينفذ المساعد تغييرًا أو تجاوزًا للصلاحيات."
         ],
         "en": [
           "Open the authorized section visible in your administration dashboard.",
-          "Review its records and fields, then use only the available create/edit/review controls with required confirmation. The assistant never mutates records or bypasses access controls.",
-          "On the website, open Student Wallets to manage the default referral reward in USD and student-specific overrides. Values are fixed when a new referral signs up and credited on their first university application. Changes do not rewrite existing referral rewards."
+          "Review its records and fields, then use only the available create/edit/review controls with required confirmation. The assistant never mutates records or bypasses access controls."
         ]
       },
       "location": {
@@ -3841,5 +3798,5 @@
       "reviewed": true
     }
   ],
-  "revision": "2026.10.31.5"
+  "revision": "2026.10.30.1"
 }

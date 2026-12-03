@@ -28,6 +28,19 @@ test('all messages include responsive branding and escaped content', () => {
   assert.doesNotMatch(html, /<script>/);
 });
 
+test('application email copy and outbox channel follow the originating client', () => {
+  const emails = loadEmails();
+  const web = emails.applicationEmail(application, 'submitted', 'web');
+  const app = emails.applicationEmail(application, 'submitted', 'mobile');
+  assert.equal(web.client, 'web');
+  assert.equal(web.emailContent.client, 'web');
+  assert.match(web.subject, /^Study Birds/);
+  assert.ok(web.text.includes('Study Birds'));
+  assert.equal(app.client, 'mobile');
+  assert.match(app.subject, /^COVEY/);
+  assert.ok(app.text.includes('COVEY'));
+});
+
 test('verification codes use the same branded shell and stay left to right', () => {
   const html = renderBrandedEmail({ subject: 'Verify', text: 'Code: 123456',
     emailContent: { code: '123456', bodyText: 'Enter your code.' } });
@@ -146,6 +159,7 @@ test('creating a valid journey queues its confirmation before returning success'
     '../utils/hydrateApplications': { hydrateApplicationsWithStudentProfiles: async (value) => value },
     '../utils/studentWallet': { qualifyReferral: async () => {} },
     '../utils/applicationEmails': { enqueueApplicationEmail: async (...args) => queued.push(args) },
+    '../utils/mailer': { getEmailClient: () => 'mobile' },
   };
   const sandbox = { module: { exports: {} }, require: (name) => {
     if (!Object.hasOwn(imports, name)) throw new Error(`Unexpected import ${name}`);
@@ -161,5 +175,6 @@ test('creating a valid journey queues its confirmation before returning success'
     user: { _id: 'student' } }, res);
   assert.equal(status, 201);
   assert.equal(queued[0][1], 'submitted');
+  assert.equal(queued[0][2], 'mobile');
   assert.equal(queued[0][0].student.email, 'student@example.test');
 });
