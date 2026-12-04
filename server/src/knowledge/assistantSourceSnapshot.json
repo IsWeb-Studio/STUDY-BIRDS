@@ -4532,7 +4532,7 @@
     },
     {
       "path": "server:src/models/MobileWorkspace.js",
-      "sha256": "49e3765de2fbdc9a206e0ee42cadc58530fb4f61fc21ed95bc047b4230ca34bc",
+      "sha256": "26309997071e9eb3af525ec15925143e555a5c75dad102f12a1b605af8b5dc24",
       "dependencies": [],
       "screens": [],
       "routes": []
@@ -6068,13 +6068,6 @@
       "dependencies": [
         "server:src/config/cloudinary.js"
       ],
-      "screens": [],
-      "routes": []
-    },
-    {
-      "path": "server:src/utils/whatsappOtp.js",
-      "sha256": "be8b73b4df3eea2913c5ddc3019fcdfd3c1280473bec2836bbbda73b8ffaa015",
-      "dependencies": [],
       "screens": [],
       "routes": []
     },

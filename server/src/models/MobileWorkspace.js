@@ -54,7 +54,10 @@ emailCodeSchema.index({ user: 1, purpose: 1 }, { unique: true });
 const EmailCode = mongoose.model('MobileEmailCode', emailCodeSchema);
 const Session = mongoose.model('MobileSession', new mongoose.Schema({
   user: { ...id('User'), required: true, index: true }, digest: { type: String, unique: true, required: true },
-  device: String, lastSeen: Date, revoked: { type: Boolean, default: false },
+  deviceId: { type: String, index: true },
+  refreshHash: { type: String, index: true }, refreshExpiresAt: Date,
+  usedRefreshHashes: { type: [String], default: [] }, lastRotatedAt: Date,
+  device: String, lastSeen: Date, revoked: { type: Boolean, default: false }, revokedAt: Date,
   expiresAt: { type: Date, expires: 0 },
 }, { timestamps: true }));
 module.exports = { Access, Task, Message, Decision, Preferences, Credit, EmailCode, Session };

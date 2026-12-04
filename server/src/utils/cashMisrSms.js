@@ -1,6 +1,6 @@
 /**
  * CashMisr SMS Gateway integration.
- * Drop-in replacement for whatsappOtp.js — same exported interface.
+ * Sends verification codes through the CashMisr SMS gateway.
  *
  * Required environment variables (set on Render):
  *   CASHMISR_API_URL   — the API endpoint from your CashMisr dashboard

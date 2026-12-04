@@ -19,14 +19,9 @@ test("identity: signed passkeys, Apple nonce, SMS ownership, scholarship workflo
   process.env.WEBAUTHN_ORIGINS = "http://localhost:4173";
   process.env.APPLE_CLIENT_ID = "test.apple.service";
   process.env.APPLE_REDIRECT_URI = "https://example.test/login";
-  process.env.TWILIO_ACCOUNT_SID = "test";
-  process.env.TWILIO_AUTH_TOKEN = "test";
-  process.env.TWILIO_VERIFY_SERVICE_SID = "test";
   const originalFetch = global.fetch;
-  // identityRoutes sends OTPs through cashMisrSms, which talks over node:https
-  // rather than fetch, so the Twilio fetch mock below cannot intercept it (the
-  // provider was swapped and this test still mocked Twilio). Stub the module
-  // directly and make the generated code deterministic.
+  // identityRoutes sends OTPs through cashMisrSms, which talks over node:https.
+  // Stub the module directly and make the generated code deterministic.
   const sms = require("../src/utils/cashMisrSms");
   const originalSms = { ready: sms.ready, send: sms.send, generate: sms.generate };
   let mongo,
@@ -50,17 +45,6 @@ test("identity: signed passkeys, Apple nonce, SMS ownership, scholarship workflo
         return new Response(JSON.stringify({ keys: [jwk] }), {
           headers: { "Content-Type": "application/json" },
         });
-      if (url.startsWith("https://verify.twilio.com/")) {
-        smsCalls++;
-        const values = new URLSearchParams(init.body);
-        if (url.endsWith("VerificationCheck"))
-          return new Response(
-            JSON.stringify({
-              status: values.get("Code") === "123456" ? "approved" : "pending",
-            }),
-          );
-        return new Response(JSON.stringify({ sid: "VE-test" }));
-      }
       return originalFetch(input, init);
     };
     const mailer = require("../src/utils/mailer");
@@ -305,8 +289,7 @@ test("identity: signed passkeys, Apple nonce, SMS ownership, scholarship workflo
       { code: "123456" },
       400,
     );
-    // One outbound SMS. Twilio used to add a remote VerificationCheck per confirm
-    // attempt (hence 3); CashMisr verifies locally against an HMAC of the code.
+    // CashMisr sends one outbound SMS; confirmation checks the stored HMAC locally.
     assert.equal(smsCalls, 1);
     process.env.CLIENT_URL = "https://example.test";
     const verifier = crypto.randomBytes(32).toString("base64url");
