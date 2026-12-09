@@ -1,5 +1,6 @@
 const { updateCatalog, deleteCatalog } = require('../utils/catalogRevision');
 const University = require("../models/University");
+const Country = require("../models/Country");
 const asyncHandler = require("../utils/asyncHandler");
 const { buildPaginationMeta, parsePagination } = require("../utils/queryUtils");
 const { timedOperation } = require("../utils/perf");
@@ -89,6 +90,22 @@ const getUniversities = asyncHandler(async (req, res) => {
   res.json(universities);
 });
 
+const getAvailableUniversityCountries = asyncHandler(async (_req, res) => {
+  const countryIds = await University.distinct("country", {
+    country: { $ne: null },
+  });
+  if (countryIds.length === 0) {
+    res.json([]);
+    return;
+  }
+
+  const countries = await Country.find({ _id: { $in: countryIds } })
+    .select("name nameAr slug code heroImage featured")
+    .sort({ name: 1 })
+    .lean();
+  res.json(countries);
+});
+
 const getUniversityById = asyncHandler(async (req, res) => {
   const university = await University.findById(req.params.id).populate("country").lean();
 
@@ -148,6 +165,7 @@ const uploadUniversityImages = asyncHandler(async (req, res) => {
 
 module.exports = {
   getUniversities,
+  getAvailableUniversityCountries,
   getUniversityById,
   createUniversity,
   updateUniversity,

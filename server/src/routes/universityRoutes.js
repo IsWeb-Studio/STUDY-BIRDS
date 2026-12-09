@@ -1,6 +1,7 @@
 const express = require("express");
 const {
   getUniversities,
+  getAvailableUniversityCountries,
   getUniversityById,
   createUniversity,
   updateUniversity,
@@ -15,6 +16,7 @@ const { requireSection } = require("../middleware/employeeAccess");
 const router = express.Router();
 
 router.get("/", cacheRoute(60_000), getUniversities);
+router.get("/available-countries", cacheRoute(60_000), getAvailableUniversityCountries);
 router.get("/:id", cacheRoute(60_000), getUniversityById);
 router.post("/upload-images", protect, requireSection("universities"), upload.array("files", 6), uploadUniversityImages);
 router.post("/", protect, requireSection("universities"), createUniversity);
