@@ -4,6 +4,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { Link } from "react-router-dom";
 import { useEffect, useState } from "react";
+import {isAxiosError} from 'axios';
 import { GoogleSignInButton } from "../../components/auth/GoogleSignInButton";
 import { FormInput } from "../../components/forms/FormInput";
 import { PasswordStrengthBar, validatePassword } from "../../components/forms/PasswordStrengthBar";
@@ -30,6 +31,14 @@ export const RegisterPage = () => {
   const { t, language } = useLanguage();
   const [formError, setFormError] = useState("");
   const [googleSubmitting, setGoogleSubmitting] = useState(false);
+  const [pendingGoogle, setPendingGoogle] = useState<string | null>(null);
+  const [googleCode, setGoogleCode] = useState('');
+  const [googleResend, setGoogleResend] = useState(0);
+  useEffect(() => {
+    if (!googleResend) return;
+    const timer=window.setTimeout(()=>setGoogleResend(value=>Math.max(0,value-1)),1000);
+    return ()=>window.clearTimeout(timer);
+  },[googleResend]);
   const {
     register,
     handleSubmit,
@@ -56,14 +65,19 @@ export const RegisterPage = () => {
     }
   };
 
-  const handleGoogleCredential = async (credential: string) => {
+  const handleGoogleCredential = async (credential: string, emailCode?: string) => {
     setFormError("");
     setGoogleSubmitting(true);
 
     try {
-      const user = await googleLogin(credential, undefined, referralCode);
+      const user = await googleLogin(credential, emailCode, referralCode);
+      setPendingGoogle(null);
       navigate(getHomeRouteForRole(user.role, user.permissions));
     } catch (error) {
+      if (isAxiosError(error) && error.response?.status === 428 && (error.response.data?.requiresEmailVerification || error.response.data?.requiresTwoFactor)) {
+        setPendingGoogle(credential); setGoogleCode(''); setGoogleResend(60);
+        return;
+      }
       setFormError(
         getErrorMessage(
           error,
@@ -113,6 +127,16 @@ export const RegisterPage = () => {
       </div>
 
       <GoogleSignInButton language={language} mode="register" onCredential={handleGoogleCredential} />
+      {pendingGoogle && <form className="mt-5 space-y-3" onSubmit={event => {
+        event.preventDefault();
+        if (!/^\d{6}$/.test(googleCode)) {setFormError(language === 'ar' ? 'أدخل رمزًا من 6 أرقام.' : 'Enter a six-digit code.'); return;}
+        void handleGoogleCredential(pendingGoogle,googleCode);
+      }}>
+        <p>{language === 'ar' ? 'أدخل الرمز المرسل إلى بريد Google لإتمام إنشاء حسابك.' : 'Enter the code sent to your Google email to finish creating your account.'}</p>
+        <FormInput label={language === 'ar' ? 'رمز التأكيد' : 'Verification code'} inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={googleCode} onChange={event=>setGoogleCode(event.target.value.replace(/\D/g,''))}/>
+        <button type="submit" disabled={googleSubmitting} className="w-full rounded-full bg-brand-900 px-5 py-3 font-semibold text-white">{language === 'ar' ? 'تأكيد وإنهاء التسجيل' : 'Verify and finish signup'}</button>
+        <button type="button" disabled={googleSubmitting || googleResend > 0} onClick={()=>void handleGoogleCredential(pendingGoogle)}>{googleResend > 0 ? (language === 'ar' ? `إعادة الإرسال بعد ${googleResend} ثانية` : `Resend in ${googleResend}s`) : (language === 'ar' ? 'إعادة إرسال الرمز' : 'Resend code')}</button>
+      </form>}
       {googleSubmitting ? (
         <p className="mt-3 text-center text-sm text-slate-500">
           {language === "ar" ? "جارٍ إنشاء الجلسة عبر Google..." : "Signing in with Google..."}

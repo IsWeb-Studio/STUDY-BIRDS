@@ -13,15 +13,23 @@ void main() {
       email: 'student@example.test',
       role: UserRole.student,
       hasPassword: true,
+      registrationPending: true,
       authProvider: 'google');
   tearDown(() {
     AuthSession.instance.token = null;
     AuthSession.instance.currentUser = null;
   });
   test(
-      'real unverified email needs verification; verified providers and phone-only placeholders do not',
+      'only unfinished new registration needs verification; legacy logins and verified accounts do not',
       () {
     expect(user.needsEmailVerification, true);
+    expect(
+        AuthUser.fromJson({...user.toJson(), 'registrationPending': false})
+            .needsEmailVerification,
+        false);
+    final legacy = {...user.toJson()}..remove('registrationPending');
+    expect(AuthUser.fromJson(legacy).needsEmailVerification, false);
+    expect(AuthUser.fromJson(user.toJson()).registrationPending, true);
     expect(
         AuthUser.fromJson({...user.toJson(), 'emailVerified': true})
             .needsEmailVerification,

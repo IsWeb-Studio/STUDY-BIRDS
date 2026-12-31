@@ -40,6 +40,7 @@ export interface User {
   avatar?: string;
   authProvider?: "local" | "google";
   emailVerified?: boolean;
+  registrationPending?: boolean;
   hasPassword?: boolean;
   isActive?: boolean;
   createdAt?: string;

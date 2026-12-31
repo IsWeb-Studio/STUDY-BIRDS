@@ -3,6 +3,7 @@ const crypto = require('node:crypto');
 const User = require("../models/User");
 const asyncHandler = require("../utils/asyncHandler");
 const {authenticateCrmService} = require("../utils/crmServiceAuth");
+const {needsRegistrationVerification,canUseRegistrationSession} = require('../utils/registrationPolicy');
 
 const protect = asyncHandler(async (req, res, next) => {
   const header = req.headers.authorization;
@@ -48,6 +49,9 @@ const protect = asyncHandler(async (req, res, next) => {
   const digest = crypto.createHash('sha256').update(token).digest('hex');
   if (await Session.exists({ digest, revoked: true })) {
     res.status(401); throw new Error('Session revoked. Please sign in again.');
+  }
+  if (needsRegistrationVerification(user) && !canUseRegistrationSession(req)) {
+    return res.status(403).json({code:'REGISTRATION_EMAIL_REQUIRED',registrationPending:true,message:'أكمل تأكيد بريدك لإتمام إنشاء الحساب.'});
   }
   // Track mobile devices, but enforce revocation even when the header is omitted.
   if (['mobile', 'web'].includes(req.headers['x-study-birds-client'])) {

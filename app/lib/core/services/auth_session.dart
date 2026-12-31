@@ -113,9 +113,11 @@ class AuthUser {
   final String? avatar;
   final String? verifiedPhone;
   final bool emailVerified;
+  final bool registrationPending;
   final String? authProvider;
   final bool hasPassword;
   bool get needsEmailVerification =>
+      registrationPending &&
       !emailVerified &&
       !(authProvider == 'phone' && email.endsWith('@phone.studybirds.net'));
 
@@ -130,6 +132,7 @@ class AuthUser {
     this.avatar,
     this.verifiedPhone,
     this.emailVerified = false,
+    this.registrationPending = false,
     this.authProvider,
     this.hasPassword = true,
   });
@@ -173,6 +176,7 @@ class AuthUser {
       avatar: JsonSafe.optString(json['avatar']),
       verifiedPhone: JsonSafe.optString(json['verifiedPhone']),
       emailVerified: json['emailVerified'] == true,
+      registrationPending: json['registrationPending'] == true,
       authProvider: JsonSafe.optString(json['authProvider']),
       hasPassword: json['hasPassword'] is bool
           ? json['hasPassword'] as bool
@@ -191,6 +195,7 @@ class AuthUser {
         if (avatar != null) 'avatar': avatar,
         if (verifiedPhone != null) 'verifiedPhone': verifiedPhone,
         'emailVerified': emailVerified,
+        'registrationPending': registrationPending,
         'hasPassword': hasPassword,
         if (authProvider != null) 'authProvider': authProvider,
       };
@@ -635,6 +640,7 @@ class AuthSession extends ChangeNotifier {
       avatar: u.avatar,
       verifiedPhone: phone,
       emailVerified: u.emailVerified,
+      registrationPending: u.registrationPending,
       authProvider: u.authProvider,
       hasPassword: u.hasPassword,
     );
@@ -656,6 +662,7 @@ class AuthSession extends ChangeNotifier {
       avatar: u.avatar,
       verifiedPhone: u.verifiedPhone,
       emailVerified: true,
+      registrationPending: false,
       authProvider: u.authProvider,
       hasPassword: u.hasPassword,
     );
@@ -684,6 +691,7 @@ class AuthSession extends ChangeNotifier {
         avatar: u.avatar,
         verifiedPhone: u.verifiedPhone,
         emailVerified: u.emailVerified,
+        registrationPending: u.registrationPending,
         authProvider: u.authProvider,
         hasPassword: true,
       );

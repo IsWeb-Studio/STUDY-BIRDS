@@ -1,5 +1,6 @@
 const { sendCode, consume } = require('../utils/mobileEmailCodes');
 const { getEmailClient } = require('../utils/mailer');
+const { needsRegistrationVerification } = require('../utils/registrationPolicy');
 const { passwordError } = require('../utils/passwordPolicy');
 const { randomBytes, createHash, randomUUID } = require('node:crypto');
 const User = require("../models/User");
@@ -21,6 +22,7 @@ const serializeUser = (user) => ({
   avatar: user.avatar,
   authProvider: user.authProvider,
   emailVerified: user.emailVerified,
+  registrationPending: needsRegistrationVerification(user),
   verifiedPhone: user.verifiedPhone || null,
   hasPassword: Boolean(user.password),
   employeeRole: user.employeeRole || null,
@@ -65,12 +67,19 @@ const register = asyncHandler(async (req, res) => {
     throw new Error("Email already in use");
   }
 
+  if (!require('../utils/mailer').isMailerConfigured(getEmailClient(req))) {
+    res.status(503);
+    throw new Error('تأكيد البريد غير متاح حاليًا. حاول إنشاء الحساب لاحقًا.');
+  }
+
   const user = await User.create({
     name: String(name || "").trim(),
     email: normalizedEmail,
     password,
     role,
     authProvider: "local",
+    registrationPending: true,
+    emailVerified: false,
   });
 
   if (role === "student") await ensureStudentProfile(user._id);
@@ -171,6 +180,7 @@ const googleLogin = asyncHandler(async (req, res) => {
         googleId: payload.sub,
         authProvider: "google",
         emailVerified: false,
+        registrationPending: true,
         avatar: payload.picture,
         role: "student",
       });
@@ -228,10 +238,10 @@ const googleLogin = asyncHandler(async (req, res) => {
     user.authProvider = user.password ? "local" : "google";
   }
 
-  // Returning Google users are implicitly verified — Google itself confirmed
-  // email_verified. Auto-set so they are never asked for a code again. A brand
-  // new account stays unverified so the one-time email code below still runs.
-  if (!createdNow && !user.emailVerified) {
+  // Existing Google accounts keep their previous login behavior. A newly
+  // created, unfinished registration must still consume its one-time code;
+  // simply retrying Google sign-in must not skip that registration step.
+  if (!createdNow && !user.emailVerified && !user.registrationPending) {
     user.emailVerified = true;
   }
 
@@ -249,6 +259,7 @@ const googleLogin = asyncHandler(async (req, res) => {
     }
     await consume(user, 'login', emailCode, res);
     user.emailVerified = true;
+    user.registrationPending = false;
   } else if (user.twoFactorEnabled) {
     // RETURNING user with 2FA: require code on every login.
     if (!emailCode) {
@@ -297,7 +308,7 @@ const me = asyncHandler(async (req, res) => {
   }
 
   res.json({
-    user: { ...req.user.toObject(), hasPassword: Boolean(account?.password) },
+    user: { ...req.user.toObject(), registrationPending: needsRegistrationVerification(req.user), hasPassword: Boolean(account?.password) },
     profile,
     parentLinkedChildrenCount,
     university,
@@ -652,6 +663,7 @@ const verifyEmailOtp = asyncHandler(async (req, res) => {
   if (user.role === 'student') await ensureStudentProfile(user._id);
   user.emailVerified = true;
   user.lastLoginAt = new Date();
+  user.registrationPending = false;
   await user.save();
   const tokens = await issueTokenPair(user, {}, req);
   res.json({ ...tokens, user: serializeUser(user) });

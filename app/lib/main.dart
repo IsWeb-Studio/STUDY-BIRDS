@@ -230,10 +230,18 @@ class _RootChooserScreenState extends State<RootChooserScreen> {
                 ? const AccountTypeEntry()
                 : const ConnectedPrototypeEntry();
           }
-          if (AuthSession.instance.requiresGooglePasswordSetup || (!user.hasPassword && user.authProvider != 'apple')) return const SetPasswordScreen();
+          if (AuthSession.instance.requiresGooglePasswordSetup || (!user.hasPassword && user.authProvider != 'apple')) {
+            return const SetPasswordScreen();
+          }
           if (user.needsEmailVerification) {
             return VerifyContactScreen(key: ValueKey('verify-${user.id}'),
-                contact: user.email, mandatory: true, autoSend: true);
+                contact: user.email, mandatory: true, autoSend: true,
+                onVerify: () {
+                  if (user.role == UserRole.student) {
+                    Navigator.of(context).push(MaterialPageRoute(
+                        builder: (_) => const StudentRegistrationWizardScreen()));
+                  }
+                });
           }
           // GATE DISABLED — re-enable when needed
           // if (user.verifiedPhone == null || user.verifiedPhone!.isEmpty) {
@@ -447,7 +455,7 @@ class ConnectedPrototypeEntry extends StatelessWidget {
         MaterialPageRoute(builder: (_) => const RootChooserScreen()),
         (route) => false);
     // Only students get the profile setup wizard after registration.
-    if (user.role == UserRole.student) {
+    if (user.role == UserRole.student && !user.needsEmailVerification) {
       navigator.push(MaterialPageRoute(
           builder: (_) => const StudentRegistrationWizardScreen()));
     }

@@ -77,7 +77,7 @@ router.post('/email/request', run(async (req, res) => {
 }));
 router.post('/email/confirm', run(async (req, res) => {
   await consume(req.user, 'verify', req.body.code, res);
-  await User.updateOne({ _id: req.user._id }, { $set: { emailVerified: true } }); res.json({ emailVerified: true });
+  await User.updateOne({ _id: req.user._id }, { $set: { emailVerified: true, registrationPending: false } }); res.json({ emailVerified: true, registrationPending: false });
 }));
 router.post('/email/change/request', run(async (req, res) => {
   const emailClient = getEmailClient(req);
