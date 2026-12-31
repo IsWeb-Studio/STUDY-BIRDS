@@ -19,10 +19,10 @@ export const GlassField = forwardRef<HTMLInputElement, FieldProps>(function Glas
   );
 });
 
-type CodeProps = { label: string; value: string; onChange: (code: string) => void; onEnter?: () => void; error?: string; autoFocus?: boolean; length?: number };
+type CodeProps = { label: string; value: string; onChange: (code: string) => void; onEnter?: () => void; error?: string; hint?: string; autoFocus?: boolean; length?: number };
 
 /** One real field drawn as separate cells, so pasting and the phone's code suggestion keep working. */
-export const GlassCode = ({ label, value, onChange, onEnter, error, autoFocus, length = 6 }: CodeProps) => {
+export const GlassCode = ({ label, value, onChange, onEnter, error, hint, autoFocus, length = 6 }: CodeProps) => {
   const id = useId();
   return (
     <div>
@@ -32,6 +32,7 @@ export const GlassCode = ({ label, value, onChange, onEnter, error, autoFocus, l
           onChange={(e) => onChange(e.target.value.replace(/\D/g, "").slice(0, length))} onKeyDown={(e) => { if (e.key === "Enter" && onEnter) { e.preventDefault(); onEnter(); } }} />
         <div aria-hidden="true">{Array.from({ length }, (_, i) => <span key={i} data-next={i === Math.min(value.length, length - 1) || undefined}>{value[i] ?? ""}</span>)}</div>
       </div>
+      {hint ? <p role="status" className="glass-hint">{hint}</p> : null}
       {error ? <p id={`${id}-error`} role="alert" className="glass-error">{error}</p> : null}
     </div>
   );

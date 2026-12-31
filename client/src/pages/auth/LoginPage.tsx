@@ -49,6 +49,8 @@ export const LoginPage = () => {
   const [pendingRedirectUser, setPendingRedirectUser] = useState<import("../../types").User | null>(null);
   const [newPass, setNewPass] = useState("");
   const [newPassConfirm, setNewPassConfirm] = useState("");
+  /** The first request for a code is a notice, not a mistake. */
+  const [codeRefused, setCodeRefused] = useState(false);
   const [passError, setPassError] = useState("");
   const [passSaving, setPassSaving] = useState(false);
 
@@ -163,6 +165,7 @@ export const LoginPage = () => {
       if (status === 428) {
         // A code is being requested, not a rejection: keep what was typed.
         setRequiresCode(true);
+        setCodeRefused(Boolean(values.twoFactorCode));
         setFormError(getErrorMessage(error, t("authFailed")));
         return;
       }
@@ -366,7 +369,7 @@ export const LoginPage = () => {
 
           {requiresCode ? (
             <>
-              <GlassCode autoFocus label={ar ? "الرمز المرسل إلى بريدك" : "Code sent to your email"} value={twoFactorValue} error={formError || undefined} onChange={(code) => setValue("twoFactorCode", code)} />
+              <GlassCode autoFocus label={ar ? "الرمز المرسل إلى بريدك" : "Code sent to your email"} value={twoFactorValue} error={codeRefused ? formError || undefined : undefined} hint={codeRefused ? undefined : formError} onChange={(code) => setValue("twoFactorCode", code)} />
               <button type="button" disabled={isSubmitting} className="glass-link justify-self-start" onClick={() => { setRequiresCode(false); setValue("twoFactorCode", ""); setFormError(""); }}>
                 {ar ? "العودة لبيانات الدخول أو طلب رمز آخر" : "Back to sign-in details or request another code"}
               </button>
