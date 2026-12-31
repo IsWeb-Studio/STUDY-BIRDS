@@ -25,6 +25,10 @@ export const ProtectedRoute = ({ roles }: { roles?: Role[] }) => {
     return <Navigate to="/login" replace />;
   }
 
+  if (user.registrationPending === true && !user.emailVerified && pathname !== '/account/verify-registration') {
+    return <Navigate to="/account/verify-registration" replace />;
+  }
+
   if (roles && !roles.includes(user.role)) {
     return <Navigate to="/" replace />;
   }

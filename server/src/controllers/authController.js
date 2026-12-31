@@ -1,5 +1,6 @@
 const { sendCode, consume } = require('../utils/mobileEmailCodes');
 const { getEmailClient } = require('../utils/mailer');
+const { needsRegistrationVerification } = require('../utils/registrationPolicy');
 const { passwordError } = require('../utils/passwordPolicy');
 const { randomBytes, createHash, randomUUID } = require('node:crypto');
 const User = require("../models/User");
@@ -21,6 +22,7 @@ const serializeUser = (user) => ({
   avatar: user.avatar,
   authProvider: user.authProvider,
   emailVerified: user.emailVerified,
+  registrationPending: needsRegistrationVerification(user),
   verifiedPhone: user.verifiedPhone || null,
   hasPassword: Boolean(user.password),
   employeeRole: user.employeeRole || null,
@@ -65,12 +67,27 @@ const register = asyncHandler(async (req, res) => {
     throw new Error("Email already in use");
   }
 
+  if (req.registrationEmailRequired && !require('../utils/mailer').isMailerConfigured(getEmailClient(req))) {
+    res.status(503);
+    throw new Error('تأكيد البريد غير متاح حاليًا. حاول إنشاء الحساب لاحقًا.');
+  }
+
+  if (req.registrationEmailRequired) {
+    const confirmed = await require('../utils/webRegistration').verifyWebRegistration(req, res, {
+      provider: 'local', name: name.trim(), email: normalizedEmail, password, role,
+      referralCode: typeof req.body.referralCode === 'string' ? req.body.referralCode.trim() : '',
+    });
+    if (!confirmed) return;
+  }
+
   const user = await User.create({
     name: String(name || "").trim(),
     email: normalizedEmail,
     password,
     role,
     authProvider: "local",
+    registrationPending: false,
+    emailVerified: req.registrationEmailRequired === true,
   });
 
   if (role === "student") await ensureStudentProfile(user._id);
@@ -164,13 +181,22 @@ const googleLogin = asyncHandler(async (req, res) => {
     const claimed = await User.findOne({ email: normalizedEmail });
 
     if (!claimed) {
+      if (req.registrationEmailRequired) {
+        if (emailCode != null) req.body.registrationCode = emailCode;
+        const confirmed = await require('../utils/webRegistration').verifyWebRegistration(req, res, {
+          provider: 'google', email: normalizedEmail, googleId: payload.sub,
+          name: payload.name || normalizedEmail.split('@')[0],
+        });
+        if (!confirmed) return;
+      }
       createdNow = true;
       user = await User.create({
         name: payload.name || normalizedEmail.split("@")[0],
         email: normalizedEmail,
         googleId: payload.sub,
         authProvider: "google",
-        emailVerified: false,
+        emailVerified: req.registrationEmailRequired === true,
+        registrationPending: false,
         avatar: payload.picture,
         role: "student",
       });
@@ -228,10 +254,9 @@ const googleLogin = asyncHandler(async (req, res) => {
     user.authProvider = user.password ? "local" : "google";
   }
 
-  // Returning Google users are implicitly verified — Google itself confirmed
-  // email_verified. Auto-set so they are never asked for a code again. A brand
-  // new account stays unverified so the one-time email code below still runs.
-  if (!createdNow && !user.emailVerified) {
+  // The dedicated browser entry point retains its unfinished signup challenge.
+  // The mobile endpoint keeps its original behavior unchanged.
+  if (!createdNow && !user.emailVerified && (!req.registrationEmailRequired || !user.registrationPending)) {
     user.emailVerified = true;
   }
 
@@ -249,6 +274,7 @@ const googleLogin = asyncHandler(async (req, res) => {
     }
     await consume(user, 'login', emailCode, res);
     user.emailVerified = true;
+    user.registrationPending = false;
   } else if (user.twoFactorEnabled) {
     // RETURNING user with 2FA: require code on every login.
     if (!emailCode) {
@@ -297,7 +323,7 @@ const me = asyncHandler(async (req, res) => {
   }
 
   res.json({
-    user: { ...req.user.toObject(), hasPassword: Boolean(account?.password) },
+    user: { ...req.user.toObject(), registrationPending: needsRegistrationVerification(req.user), hasPassword: Boolean(account?.password) },
     profile,
     parentLinkedChildrenCount,
     university,
@@ -652,6 +678,7 @@ const verifyEmailOtp = asyncHandler(async (req, res) => {
   if (user.role === 'student') await ensureStudentProfile(user._id);
   user.emailVerified = true;
   user.lastLoginAt = new Date();
+  user.registrationPending = false;
   await user.save();
   const tokens = await issueTokenPair(user, {}, req);
   res.json({ ...tokens, user: serializeUser(user) });

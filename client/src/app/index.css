@@ -747,3 +747,4 @@ main:has(.sky-band:last-child) { padding-bottom: 0; }
 
 .assistant-corner { right: 1rem; bottom: 1rem; }
 body:has([data-dashboard-bottom-nav]) .assistant-corner { bottom: 6rem; }
+.glass-form [hidden] { display: none; }

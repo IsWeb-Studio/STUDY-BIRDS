@@ -36,6 +36,7 @@ const userSchema = new mongoose.Schema(
       type: Boolean,
       default: false,
     },
+    registrationPending: { type: Boolean, default: false },
     role: {
       type: String,
       enum: ["student", "admin", "partner", "parent", "university", "employee"],

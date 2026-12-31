@@ -8,7 +8,7 @@ import { dt } from "../utils/dashboardTranslations";
 import { getHomeRouteForRole } from "../utils/roleHome";
 
 /** The account pages have a photo right under the bar, so it stays white there. */
-const SOLID_ROUTES = ["/login", "/register", "/forgot-password", "/mobile-sign-in"];
+const SOLID_ROUTES = ["/login", "/register", "/forgot-password", "/mobile-sign-in", "/account/verify-registration"];
 
 export const Navbar = () => {
   const [open, setOpen] = useState(false);

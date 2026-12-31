@@ -7,7 +7,7 @@ import { ConnectivityBanner } from "../components/ConnectivityBanner";
 
 export default function App() {
   const { pathname } = useLocation();
-  const accountFlow = ["/login", "/register", "/forgot-password", "/account/security", "/mobile-sign-in"].includes(pathname);
+  const accountFlow = ["/login", "/register", "/forgot-password", "/account/security", "/mobile-sign-in", "/account/verify-registration"].includes(pathname);
   return (
     <>
       <ConnectivityBanner />
