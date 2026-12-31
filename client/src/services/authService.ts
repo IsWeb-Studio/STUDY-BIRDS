@@ -6,7 +6,7 @@ export const authService = {
     await api.post('/auth/logout', {}, { headers: { Authorization: `Bearer ${token}` } });
   },
   register: async (payload: { name: string; email: string; password: string; referralCode?: string }) => {
-    const { data } = await api.post<AuthResponse>("/auth/register", payload);
+    const { data } = await api.post<AuthResponse>("/auth/register-web", payload);
     return data;
   },
   login: async (payload: { email: string; password: string; twoFactorCode?: string }) => {
@@ -14,7 +14,7 @@ export const authService = {
     return data;
   },
   googleLogin: async (payload: { credential: string; emailCode?: string; referralCode?: string }) => {
-    const { data } = await api.post<AuthResponse>("/auth/google", payload);
+    const { data } = await api.post<AuthResponse>("/auth/google-web", payload);
     return data;
   },
   me: async () => {

@@ -67,7 +67,7 @@ const register = asyncHandler(async (req, res) => {
     throw new Error("Email already in use");
   }
 
-  if (!require('../utils/mailer').isMailerConfigured(getEmailClient(req))) {
+  if (req.registrationEmailRequired && !require('../utils/mailer').isMailerConfigured(getEmailClient(req))) {
     res.status(503);
     throw new Error('تأكيد البريد غير متاح حاليًا. حاول إنشاء الحساب لاحقًا.');
   }
@@ -78,7 +78,7 @@ const register = asyncHandler(async (req, res) => {
     password,
     role,
     authProvider: "local",
-    registrationPending: true,
+    registrationPending: req.registrationEmailRequired === true,
     emailVerified: false,
   });
 
@@ -180,7 +180,7 @@ const googleLogin = asyncHandler(async (req, res) => {
         googleId: payload.sub,
         authProvider: "google",
         emailVerified: false,
-        registrationPending: true,
+        registrationPending: req.registrationEmailRequired === true,
         avatar: payload.picture,
         role: "student",
       });
@@ -238,10 +238,9 @@ const googleLogin = asyncHandler(async (req, res) => {
     user.authProvider = user.password ? "local" : "google";
   }
 
-  // Existing Google accounts keep their previous login behavior. A newly
-  // created, unfinished registration must still consume its one-time code;
-  // simply retrying Google sign-in must not skip that registration step.
-  if (!createdNow && !user.emailVerified && !user.registrationPending) {
+  // The dedicated browser entry point retains its unfinished signup challenge.
+  // The mobile endpoint keeps its original behavior unchanged.
+  if (!createdNow && !user.emailVerified && (!req.registrationEmailRequired || !user.registrationPending)) {
     user.emailVerified = true;
   }
 

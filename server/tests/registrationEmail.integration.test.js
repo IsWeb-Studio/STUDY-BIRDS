@@ -4,7 +4,7 @@ const mongoose = require('mongoose');
 const express = require('express');
 const uri = process.env.REGISTRATION_TEST_URI;
 
-test('only new registrations are restricted until email confirmation; existing logins remain unchanged', {skip:!uri}, async t => {
+test('only new website registrations require confirmation; mobile endpoints and legacy logins remain unchanged', {skip:!uri}, async t => {
   assert.match(uri, /^mongodb:\/\/127\.0\.0\.1:/);
   process.env.JWT_SECRET = 'isolated-registration-only-test-secret';
   const mailer = require('../src/utils/mailer');
@@ -45,9 +45,9 @@ test('only new registrations are restricted until email confirmation; existing l
       }
       assert.equal(mails.length,0);
     });
-    for(const client of ['mobile','web'])await t.test(`${client} new registration cannot bypass confirmation using its session, login, or refresh`,async()=>{
+    for(const client of ['mobile','web'])await t.test(`${client} caller cannot bypass the website registration confirmation using its session, login, or refresh`,async()=>{
       const email=`new-${client}@example.test`;
-      const signup=await call('auth/register',{name:'New User',email,password,registrationPending:false,emailVerified:true},undefined,client);
+      const signup=await call('auth/register-web',{name:'New User',email,password,registrationPending:false,emailVerified:true},undefined,client);
       assert.equal(signup.status,201,JSON.stringify(signup));
       assert.equal(signup.data.user.registrationPending,true);assert.equal(signup.data.user.emailVerified,false);
       assert.equal((await call('private',undefined,signup.data.token,client)).status,403);
@@ -81,22 +81,34 @@ test('only new registrations are restricted until email confirmation; existing l
       assert.equal(complete.status,200);assert.equal(complete.data.user.registrationPending,false);
     });
     await t.test('Google verification is required for a new account only; retry cannot skip it',async()=>{
-      const first=await call('auth/google',{credential:'google-new'});
+      const first=await call('auth/google-web',{credential:'google-new'});
       assert.equal(first.status,428);assert.equal(first.data.requiresEmailVerification,true);assert.equal(first.data.token,undefined);
       const code=mails.at(-1).emailContent.code;
       assert.equal((await User.findOne({email:'google-new@example.test'})).registrationPending,true);
-      const retry=await call('auth/google',{credential:'google-new'});
+      const retry=await call('auth/google-web',{credential:'google-new'});
       assert.equal(retry.status,429);assert.equal(retry.data.token,undefined);
-      const confirmed=await call('auth/google',{credential:'google-new',emailCode:code});
+      const confirmed=await call('auth/google-web',{credential:'google-new',emailCode:code});
       assert.equal(confirmed.status,200);assert.equal(confirmed.data.user.registrationPending,false);
       const sends=mails.length;
-      assert.equal((await call('auth/google',{credential:'google-new'})).status,200);assert.equal(mails.length,sends);
+      assert.equal((await call('auth/google-web',{credential:'google-new'})).status,200);assert.equal(mails.length,sends);
       await User.create({name:'Legacy Google',email:'google-old@example.test',googleId:'google-old',authProvider:'google',emailVerified:false});
-      assert.equal((await call('auth/google',{credential:'google-old'})).status,200);assert.equal(mails.length,sends);
+      assert.equal((await call('auth/google-web',{credential:'google-old'})).status,200);assert.equal(mails.length,sends);
+    });
+    await t.test('the mobile registration endpoint retains its previous unrestricted session behavior',async()=>{
+      const count=mails.length;
+      const signup=await call('auth/register',{name:'Mobile User',email:'mobile-original@example.test',password},undefined,'mobile');
+      assert.equal(signup.status,201);assert.equal(signup.data.user.registrationPending,false);
+      assert.equal(signup.data.user.emailVerified,false);
+      assert.equal((await call('private',undefined,signup.data.token)).status,200);
+      assert.equal(mails.length,count);
+      const first=await call('auth/google',{credential:'google-mobile-original'});
+      assert.equal(first.status,428);
+      const second=await call('auth/google',{credential:'google-mobile-original'});
+      assert.equal(second.status,200);assert.equal(second.data.user.registrationPending,false);
     });
     await t.test('mail configuration failure prevents new signup without changing legacy login',async()=>{
       mailer.isMailerConfigured=()=>false;
-      assert.equal((await call('auth/register',{name:'Unavailable',email:'unavailable@example.test',password})).status,503);
+      assert.equal((await call('auth/register-web',{name:'Unavailable',email:'unavailable@example.test',password})).status,503);
       assert.equal(await User.countDocuments({email:'unavailable@example.test'}),0);
       assert.equal((await call('auth/login',{email:'legacy@example.test',password})).status,200);
     });

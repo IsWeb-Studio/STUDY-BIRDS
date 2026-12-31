@@ -84,8 +84,6 @@ class _VerifyContactScreenState extends State<VerifyContactScreen> {
       }
     } on ApiException catch (e) {
       if (mounted) {
-        // A previous attempt/tab may already have sent the still-valid code.
-        if (!confirm && e.statusCode == 429) setState(() => sent = true);
         setState(() => error = e.statusCode == 404
             ? 'تأكيد البريد غير متاح حاليًا. يرجى المحاولة لاحقًا.'
             : e.message);
