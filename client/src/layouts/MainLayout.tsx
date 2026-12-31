@@ -2,8 +2,8 @@ import { Outlet, useLocation } from "react-router-dom";
 import { Footer } from "../components/Footer";
 import { Navbar } from "../components/Navbar";
 
-/** The home hero and the login glass run edge to edge and manage their own padding. */
-const FULL_BLEED_ROUTES = ["/", "/login"];
+/** The home hero and the account pages run edge to edge and manage their own padding. */
+const FULL_BLEED_ROUTES = ["/", "/login", "/register", "/forgot-password", "/mobile-sign-in"];
 
 export const MainLayout = () => {
   const { pathname } = useLocation();

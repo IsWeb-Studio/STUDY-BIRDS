@@ -16,8 +16,8 @@ export const MobileSignInPage = () => {
   }, [id]);
   if (loading) return <p>جارٍ تحميل الحساب…</p>;
   return (
-    <section className="panel mx-auto max-w-xl space-y-5 p-8">
-      <h1 className="text-2xl font-semibold">تسجيل الدخول إلى التطبيق</h1>
+    <section className="space-y-5 text-base leading-8">
+      <h1>تسجيل الدخول إلى التطبيق</h1>
       {!id || !/^[A-Za-z0-9_-]{43}$/.test(id) ? (
         <p>طلب غير صالح. افتح تسجيل الدخول من التطبيق مجددًا.</p>
       ) : done ? (
@@ -30,7 +30,7 @@ export const MobileSignInPage = () => {
             سجّل الدخول بحسابك باستخدام Google أو Apple أو مفتاح المرور أو كلمة
             المرور، ثم وافق على دخول التطبيق.
           </p>
-          <Link to="/login" className="text-brand-700 underline">
+          <Link to="/login" className="glass-button">
             تسجيل الدخول
           </Link>
         </>
@@ -40,9 +40,9 @@ export const MobileSignInPage = () => {
             السماح للتطبيق بالدخول بحساب {user.email}؟ وافق فقط إذا بدأت هذا
             الطلب بنفسك من التطبيق.
           </p>
-          {error ? <p role="alert">{error}</p> : null}
+          {error ? <p role="alert" className="glass-error">{error}</p> : null}
           <button
-            className="rounded-full bg-brand-900 px-6 py-3 text-white disabled:opacity-50"
+            className="glass-button"
             disabled={busy}
             onClick={async () => {
               setBusy(true);
@@ -64,7 +64,7 @@ export const MobileSignInPage = () => {
       <Link
         to="/login"
         onClick={() => sessionStorage.removeItem("mobileSignInRequest")}
-        className="block text-brand-700 underline"
+        className="glass-link inline-block"
       >
         إلغاء طلب الدخول إلى التطبيق
       </Link>

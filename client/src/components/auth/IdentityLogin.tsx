@@ -7,7 +7,7 @@ import { api } from "../../lib/api";
 import { useAuth } from "../../hooks/useAuth";
 import { getHomeRouteForRole } from "../../utils/roleHome";
 import { getErrorMessage } from "../../utils/errors";
-import { FormInput } from "../forms/FormInput";
+import { GlassCode } from "./glass/GlassField";
 import { useLanguage } from "../../hooks/useLanguage";
 
 type Config = {
@@ -143,29 +143,26 @@ export const IdentityLogin = () => {
       {error ? (
         <p
           role="alert"
-          className="rounded-xl bg-rose-50 p-3 text-sm text-rose-700"
+          className="glass-error"
         >
           {error}
         </p>
       ) : null}
       {needsCode ? (
-        <FormInput
+        <GlassCode
           label={text(
             "رمز البريد، ثم اضغط طريقة الدخول مجددًا",
             "Email code, then select sign-in again",
           )}
           value={code}
-          onChange={(e) => setCode(e.target.value)}
-          inputMode="numeric"
-          autoComplete="one-time-code"
-          maxLength={6}
+          onChange={setCode}
         />
       ) : null}
       {config.apple ? (
         <button
           disabled={busy || (needsCode && !/^\d{6}$/.test(code))}
           onClick={() => void signIn("apple")}
-          className="w-full rounded-full bg-black px-5 py-3 font-semibold text-white disabled:opacity-50"
+          className="glass-button !bg-black"
         >
           {text("المتابعة باستخدام Apple", "Continue with Apple")}
         </button>
@@ -178,7 +175,7 @@ export const IdentityLogin = () => {
             (needsCode && !/^\d{6}$/.test(code))
           }
           onClick={() => void signIn("passkeys")}
-          className="w-full rounded-full border border-slate-300 px-5 py-3 font-semibold disabled:opacity-50"
+          className="glass-button border-[1.5px] border-white !bg-white/75 !text-brand-900"
         >
           {text("الدخول بمفتاح مرور", "Sign in with a passkey")}
         </button>

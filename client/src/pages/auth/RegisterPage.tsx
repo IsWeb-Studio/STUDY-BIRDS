@@ -5,8 +5,9 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { Link } from "react-router-dom";
 import { useEffect, useState } from "react";
 import { GoogleSignInButton } from "../../components/auth/GoogleSignInButton";
-import { FormInput } from "../../components/forms/FormInput";
-import { PasswordStrengthBar, validatePassword } from "../../components/forms/PasswordStrengthBar";
+import { GlassField } from "../../components/auth/glass/GlassField";
+import { useGlass } from "../../components/auth/glass/GlassAuthLayout";
+import { PasswordStrengthBar, passwordStrength, validatePassword } from "../../components/forms/PasswordStrengthBar";
 import { Seo } from "../../components/seo/Seo";
 import { useAuth } from "../../hooks/useAuth";
 import { useLanguage } from "../../hooks/useLanguage";
@@ -36,7 +37,13 @@ export const RegisterPage = () => {
     watch,
     formState: { errors, isSubmitting },
   } = useForm<RegisterValues>({ resolver: zodResolver(schema) });
-  const passwordValue = watch("password", "");
+  const passwordValue = watch("password", ""), nameValue = watch("name", ""), emailValue = watch("email", "");
+  const ar = language === "ar", glass = useGlass();
+
+  // The stronger the password, the clearer the window.
+  useEffect(() => {
+    glass.progress(Math.min((nameValue || "").length / 6, 1) * 0.2 + Math.min((emailValue || "").length / 14, 1) * 0.2 + (passwordValue ? { weak: 0.15, medium: 0.4, strong: 0.6 }[passwordStrength(passwordValue)] : 0));
+  }, [glass, nameValue, emailValue, passwordValue]);
 
   useEffect(() => {
     if (user) {
@@ -52,6 +59,7 @@ export const RegisterPage = () => {
       const user = await registerUser({ ...values, referralCode });
       navigate(getHomeRouteForRole(user.role, user.permissions));
     } catch (error) {
+      glass.refog();
       setFormError(getErrorMessage(error, t("authFailed")));
     }
   };
@@ -78,7 +86,7 @@ export const RegisterPage = () => {
   };
 
   return (
-    <div className="mx-auto max-w-xl panel p-8">
+    <>
       <Seo
         title={seoText(language, "Create Account", "إنشاء حساب")}
         description={seoText(
@@ -88,43 +96,23 @@ export const RegisterPage = () => {
         )}
         noIndex
       />
-      <h1 className="text-3xl font-semibold text-slate-900">{t("createAccount")}</h1>
-      <form onSubmit={handleSubmit(onSubmit)} className="mt-8 space-y-5">
-        {formError ? (
-          <div className="rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
-            {formError}
-          </div>
-        ) : null}
-        <FormInput label={t("name")} {...register("name")} error={errors.name?.message} />
-        <FormInput label={t("email")} type="email" {...register("email")} error={errors.email?.message} />
+      <h1>{t("createAccount")}</h1>
+      <form noValidate onSubmit={handleSubmit(onSubmit)}>
+        <GlassField label={t("name")} autoComplete="name" error={errors.name ? (ar ? "اكتب اسمك الكامل" : "Enter your full name") : undefined} {...register("name")} />
+        <GlassField label={t("email")} type="email" autoComplete="email" placeholder=" " error={errors.email ? (ar ? "اكتب بريدًا إلكترونيًا صحيحًا" : "Enter a valid email address") : undefined} {...register("email")} />
         <div>
-          <FormInput label={t("password")} type="password" autoComplete="new-password" {...register("password")} error={errors.password?.message} />
+          <GlassField label={t("password")} type="password" autoComplete="new-password" error={errors.password?.message} {...register("password")} />
           <PasswordStrengthBar value={passwordValue} language={language} />
         </div>
-        <button type="submit" disabled={isSubmitting} className="w-full rounded-full bg-brand-900 px-5 py-3 font-semibold text-white">
-          {isSubmitting ? t("creatingAccount") : t("register")}
-        </button>
+        {formError ? <p role="alert" className="glass-error !mt-0">{formError}</p> : null}
+        <button type="submit" disabled={isSubmitting} className="glass-button">{isSubmitting ? t("creatingAccount") : t("register")}</button>
       </form>
 
-      <div className="my-6 flex items-center gap-4 text-xs uppercase tracking-[0.2em] text-slate-400">
-        <div className="h-px flex-1 bg-slate-200" />
-        <span>{language === "ar" ? "أو" : "Or"}</span>
-        <div className="h-px flex-1 bg-slate-200" />
-      </div>
-
+      {import.meta.env.VITE_GOOGLE_CLIENT_ID ? <div className="glass-or">{ar ? "أو" : "or"}</div> : null}
       <GoogleSignInButton language={language} mode="register" onCredential={handleGoogleCredential} />
-      {googleSubmitting ? (
-        <p className="mt-3 text-center text-sm text-slate-500">
-          {language === "ar" ? "جارٍ إنشاء الجلسة عبر Google..." : "Signing in with Google..."}
-        </p>
-      ) : null}
+      {googleSubmitting ? <p className="glass-hint text-center">{ar ? "جارٍ إنشاء الجلسة عبر Google…" : "Signing in with Google…"}</p> : null}
 
-      <p className="mt-5 text-center text-sm text-slate-600">
-        {t("loginPrompt")}{" "}
-        <Link to="/login" className="font-semibold text-brand-700">
-          {t("login")}
-        </Link>
-      </p>
-    </div>
+      <p className="mt-5 text-center text-base">{t("loginPrompt")}{" "}<Link to="/login" className="glass-link">{t("login")}</Link></p>
+    </>
   );
 };

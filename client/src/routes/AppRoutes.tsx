@@ -1,6 +1,7 @@
 ﻿import { Suspense, lazy } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
 import { MainLayout } from "../layouts/MainLayout";
+import { GlassAuthLayout } from "../components/auth/glass/GlassAuthLayout";
 import { DashboardLayout } from "../layouts/DashboardLayout";
 import { ProtectedRoute } from "../components/ProtectedRoute";
 import { useLanguage } from "../hooks/useLanguage";
@@ -121,10 +122,12 @@ export const AppRoutes = () => (
         <Route path="/" element={<HomePage />} />
         <Route path="/privacy-policy" element={<PrivacyPolicyPage />} />
         <Route path="/delete-account" element={<AccountDeletionRequestPage />} />
-        <Route path="/mobile-sign-in" element={<MobileSignInPage />} />
-        <Route path="/login" element={<LoginPage />} />
-        <Route path="/register" element={<RegisterPage />} />
-        <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+        <Route element={<GlassAuthLayout />}>
+          <Route path="/login" element={<LoginPage />} />
+          <Route path="/register" element={<RegisterPage />} />
+          <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+          <Route path="/mobile-sign-in" element={<MobileSignInPage />} />
+        </Route>
         <Route path="/programs" element={<ProgramsPage />} />
         <Route path="/programs/:id" element={<ProgramDetailsPage />} />
         <Route path="/universities" element={<UniversitiesPage />} />

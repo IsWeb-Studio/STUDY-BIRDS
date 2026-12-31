@@ -18,8 +18,7 @@ vi.mock("../../hooks/useAuth", () => ({ useAuth: vi.fn() }));
 vi.mock("../../components/seo/Seo", () => ({ Seo: () => null }));
 vi.mock("../../components/auth/IdentityLogin", () => ({ IdentityLogin: () => null }));
 vi.mock("../../components/auth/GoogleSignInButton", () => ({ GoogleSignInButton: () => null }));
-// The canvas pane has no 2D context under jsdom; the form is what these tests exercise.
-vi.mock("../../components/auth/FoggedGlass", () => ({ FoggedGlass: () => null }));
+// Without the layout around it the page gets a window that does nothing; the form is what these tests exercise.
 
 const login = vi.fn();
 

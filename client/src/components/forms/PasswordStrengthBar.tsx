@@ -29,7 +29,7 @@ export function validatePassword(v: string): string | null {
 
 type Strength = "weak" | "medium" | "strong";
 
-function getStrength(v: string): Strength {
+export function passwordStrength(v: string): Strength {
   if (!v || v.length < 8) return "weak";
   if (COMMON.test(v.replace(/[^a-zA-Z0-9]/g, "")) || new Set(v).size < 4) return "weak";
   const k = kinds(v);
@@ -40,7 +40,7 @@ function getStrength(v: string): Strength {
 
 export const PasswordStrengthBar = ({ value, language = "ar" }: { value: string; language?: string }) => {
   const ar = language === "ar";
-  const strength = useMemo(() => getStrength(value), [value]);
+  const strength = useMemo(() => passwordStrength(value), [value]);
   if (!value) return null;
   const segments: ("active" | "inactive")[] = [
     "active",
@@ -61,8 +61,8 @@ export const PasswordStrengthBar = ({ value, language = "ar" }: { value: string;
           <div key={i} className={`h-1.5 flex-1 rounded-full transition-colors ${s === "active" ? color : "bg-slate-200"}`} />
         ))}
       </div>
-      <p className={`text-xs font-medium ${strength === "strong" ? "text-emerald-600" : strength === "medium" ? "text-amber-600" : "text-rose-600"}`}>
-        {label}{hint ? ` — ${hint}` : ""}
+      <p className={`text-sm font-semibold ${strength === "strong" ? "text-emerald-800" : strength === "medium" ? "text-amber-800" : "text-rose-700"}`}>
+        {label}{hint ? `: ${hint}` : ""}
       </p>
     </div>
   );

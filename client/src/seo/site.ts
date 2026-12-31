@@ -1,7 +1,9 @@
 import type { Language } from "../context/LanguageContext";
 
-export const SITE_NAME = "COVEY";
-export const BRAND_LOGO_PATH = "/logo.jpeg";
+export const SITE_NAME = "Study Birds";
+export const BRAND_LOGO_PATH = "/design/logo-mark.webp";
+/** A square on white, for link previews and structured data. */
+export const BRAND_SHARE_IMAGE_PATH = "/design/logo-512-white.png";
 const DEFAULT_SITE_URL = "https://studybirds.net";
 const env = import.meta.env as Record<string, string | undefined>;
 const configuredSiteUrl =
