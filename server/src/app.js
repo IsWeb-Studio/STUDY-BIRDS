@@ -155,6 +155,7 @@ app.get('/api/mobile/capabilities', (req, res) => {
   res.set('Cache-Control', 'no-store').json({ communityPosts: require('./routes/communityRoutes').capabilities, security: true, email: isMailerConfigured(), messaging: true, push: isPushEnabled(), assistant: require("./routes/assistantRoutes").ready() });
 });
 app.use('/api/mobile-security', requireDatabaseConnection, require('./routes/mobileSecurityRoutes'));
+app.use('/api/shared-read', requireDatabaseConnection, require('./routes/sharedReadRoutes'));
 app.use('/api/mobile-workspace', requireDatabaseConnection, require('./routes/mobileMessagingRoutes'));
 app.use("/api/scholarships", requireDatabaseConnection, require("./routes/scholarshipRoutes"));
 app.use("/api/assistant", requireDatabaseConnection, require("./routes/assistantRoutes").router);

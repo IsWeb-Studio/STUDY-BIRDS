@@ -1,3 +1,4 @@
+import { StaffReadReceipt } from "../../components/admin/StaffReadReceipt";
 import { FollowUpReminders } from '../../components/admin/FollowUpReminders';
 import { ApplicationAssignment } from '../../components/admin/ApplicationAssignment';
 import { ApplicationPostAdmission } from '../../components/admin/ApplicationPostAdmission';
@@ -183,6 +184,7 @@ export const AdminApplicationsPage = () => {
 
           return (
             <article key={application._id} className="application-review-card panel">
+              <StaffReadReceipt resource="applications" record={application} />
               <header className="application-review-heading">
                   <div className="flex flex-wrap items-center gap-3">
                     <h2 className="text-xl font-semibold text-slate-900">{application.program?.title || "Untitled application"}</h2>

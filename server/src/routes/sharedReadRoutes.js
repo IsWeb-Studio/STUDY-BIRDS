@@ -12,5 +12,10 @@ router.get('/', run(async (req, res) => res.json(await readState.summary(req.use
 router.get('/:resource/unread', run(async (req, res) => res.json(await readState.unread(req.user, req.params.resource))));
 router.get('/:resource/:id/detail', run(async (req, res) => res.json(await readState.detail(req.user, req.params.resource, req.params.id))));
 router.post('/:resource/states', run(async (req, res) => res.json(await readState.states(req.user, req.params.resource, req.body.ids))));
+router.post('/:resource/read', run(async (req, res) => res.json(await readState.markMany(req.user, req.params.resource, req.body.items))));
+router.post('/:resource/read-all', run(async (req, res) => {
+  if (Object.keys(req.body || {}).length) return res.status(400).json({message:'حقول القراءة غير صالحة'});
+  res.json(await readState.markAll(req.user, req.params.resource));
+}));
 router.post('/:resource/:id/read', run(async (req, res) => res.json(await readState.markRead(req.user, req.params.resource, req.params.id, req.body.version))));
 module.exports = router;

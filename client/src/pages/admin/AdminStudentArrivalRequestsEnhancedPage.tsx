@@ -1,3 +1,4 @@
+import { StaffReadReceipt } from "../../components/admin/StaffReadReceipt";
 import { useEffect, useMemo, useState } from "react";
 import { adminService } from "../../services/adminService";
 import type { ArrivalServiceRequestItem } from "../../types";
@@ -167,6 +168,7 @@ export const AdminStudentArrivalRequestsEnhancedPage = () => {
         <div className="mt-6 space-y-4">
           {visibleItems.map((item) => (
             <article key={item._id} className="rounded-3xl border border-slate-200 bg-slate-50 p-5">
+              <StaffReadReceipt resource="arrival" record={item} />
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <h2 className="text-xl font-semibold text-slate-900">{item.student?.name || "--"}</h2>

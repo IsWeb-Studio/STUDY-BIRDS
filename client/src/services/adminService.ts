@@ -248,7 +248,7 @@ export const adminService = {
     });
     return data.url;
   },
-  updateCountry: async (id: string, payload: Partial<Country>) => {
+  updateCountry: async (id: string, payload: Partial<Country> & {expectedVersion?:number}) => {
     const { data } = await api.put<Country>(`/admin/countries/${id}`, payload);
     return data;
   },
@@ -268,16 +268,16 @@ export const adminService = {
     });
     return data.url;
   },
-  updateStudyField: async (id: string, payload: Partial<StudyField>) => {
+  updateStudyField: async (id: string, payload: Partial<StudyField> & {expectedVersion?:number}) => {
     const { data } = await api.put<StudyField>(`/admin/study-fields/${id}`, payload);
     return data;
   },
-  removeStudyField: async (id: string) => {
-    const { data } = await api.delete(`/admin/study-fields/${id}`);
+  removeStudyField: async (id: string, expectedVersion?:number) => {
+    const { data } = await api.delete(`/admin/study-fields/${id}`,{data:{expectedVersion}});
     return data;
   },
-  removeCountry: async (id: string) => {
-    const { data } = await api.delete(`/admin/countries/${id}`);
+  removeCountry: async (id: string, expectedVersion?:number) => {
+    const { data } = await api.delete(`/admin/countries/${id}`,{data:{expectedVersion}});
     return data;
   },
   getTestimonials: async () => {

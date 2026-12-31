@@ -1,0 +1,48 @@
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const uri=process.env.SHARED_READ_TEST_URI;
+test('batch reads are scoped, preserve concurrent updates, and keep business statuses intact',{skip:!uri},async()=>{
+ assert.match(uri,/^mongodb:\/\/(127\.0\.0\.1|localhost):\d+\//);
+ const mongoose=require('mongoose');await mongoose.connect(uri,{dbName:'shared_read_batch_'+process.pid});
+ const Receipt=require('../src/models/SharedReadReceipt');
+ const User=require('../src/models/User'),Ticket=require('../src/models/SupportTicket');
+ const read=require('../src/utils/sharedReadState');
+ const bulkWrite=Receipt.bulkWrite,previousSecret=process.env.JWT_SECRET;let server;
+ try{
+  await mongoose.connection.dropDatabase();require('../src/utils/readSummaryCache').clear();
+  const admin=await User.create({name:'Admin',email:'batch-admin@example.test',role:'admin'});
+  const student=await User.create({name:'Student',email:'batch-student@example.test',role:'student'});
+  const tickets=await Ticket.create([0,1,2].map(i=>({user:student._id,requesterRole:'student',subject:'Ticket '+i,message:'Question'})));
+  const before=await read.states(admin,'support',tickets.map(row=>String(row._id)));
+  await Ticket.updateOne({_id:tickets[1]._id},{$set:{message:'New question'},$inc:{__v:1}});
+  const result=await read.markMany(admin,'support',tickets.slice(0,2).map(row=>({id:String(row._id),version:before[row._id].version})));
+  assert.equal(result.states[tickets[0]._id].unread,false);
+  assert.deepEqual(result.conflicts,[String(tickets[1]._id)]);
+  assert.equal(result.resources.support.unread,2);
+  await assert.rejects(read.markMany(student,'support',[]),{status:403});
+  await assert.rejects(read.markMany(admin,'support',Array.from({length:101},()=>({id:String(tickets[0]._id),version:'bad'}))),{status:400});
+  let inject=true;
+  Receipt.bulkWrite=async function(...args){if(inject){inject=false;await Ticket.updateOne({_id:tickets[2]._id},{$set:{message:'Arrived during acknowledgement'},$inc:{__v:1}});}return bulkWrite.apply(this,args);};
+  const all=await read.markAll(admin,'support');
+  assert.equal(all.resources.support.unread,1,'an update newer than the mark-all snapshot remains unread');
+  assert.equal((await Ticket.findById(tickets[0]._id)).status,'open');
+  Receipt.bulkWrite=bulkWrite;
+  await read.markAll(admin,'support');assert.equal((await read.summary(admin,['support'])).resources.support.unread,0);
+  const second=await User.create({name:'Other admin',email:'batch-other@example.test',role:'admin'});
+  const {Message}=require('../src/models/MobileWorkspace');
+  const own=await Message.create({sender:student._id,recipient:admin._id,body:'Own incoming'});
+  const foreign=await Message.create({sender:student._id,recipient:second._id,body:'Other incoming'});
+  await read.markAll(admin,'messaging');
+  assert.ok((await Message.findById(own._id)).readAt);
+  assert.equal((await Message.findById(foreign._id)).readAt == null,true);
+  process.env.JWT_SECRET='isolated-read-routes-test';
+  const app=require('../src/app');
+  server=await new Promise(resolve=>{const instance=app.listen(0,'127.0.0.1',()=>resolve(instance));});
+  const base=`http://127.0.0.1:${server.address().port}/api/shared-read`;
+  const headers={authorization:'Bearer '+require('jsonwebtoken').sign({userId:admin._id},process.env.JWT_SECRET),'Content-Type':'application/json'};
+  assert.equal((await fetch(base)).status,401,'the registered route must enforce authentication');
+  const summary=await fetch(base+'?resources=support',{headers});assert.equal(summary.status,200);assert.equal((await summary.json()).resources.support.unread,0);
+  const posted=await fetch(base+'/support/read',{method:'POST',headers,body:JSON.stringify({items:[]})});assert.equal(posted.status,200);
+  assert.equal((await fetch(base+'/support/read-all',{method:'POST',headers,body:'{}'})).status,200);
+ }finally{Receipt.bulkWrite=bulkWrite;if(server)await new Promise(resolve=>server.close(resolve));if(previousSecret===undefined)delete process.env.JWT_SECRET;else process.env.JWT_SECRET=previousSecret;await mongoose.disconnect();}
+});

@@ -1,3 +1,4 @@
+import { StaffReadReceipt } from "../../components/admin/StaffReadReceipt";
 // #35-43: Admin management of student service requests
 import { useEffect, useState } from "react";
 import { api } from "../../lib/api";
@@ -120,6 +121,7 @@ export const AdminServiceRequestsPage = () => {
           const changed = draft.status !== item.status || draft.staffNote !== (item.staffNote || "");
           return (
             <article key={item._id} className="panel p-6 space-y-4">
+              <StaffReadReceipt resource="services" record={item} />
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
                   <h2 className="text-lg font-semibold text-slate-900">{item.serviceTitle}</h2>

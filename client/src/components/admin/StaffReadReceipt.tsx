@@ -5,13 +5,13 @@ import { markStaffRecord } from '../../lib/sharedReadState';
 export function StaffReadReceipt({ resource, record }: { resource: string; record: { _id: string; updatedAt?: string } }) {
   const marker = useRef<HTMLSpanElement>(null);
   useEffect(() => {
-    const element = marker.current?.closest('article') || marker.current;
+    const element = marker.current;
     if (!element) return;
-    let visible = false;
-    const read = () => { if (visible && !document.hidden) void markStaffRecord(resource, record).catch(() => {}); };
-    const observer = new IntersectionObserver(entries => { visible = entries[0].isIntersecting; read(); }, { threshold: 0.5 });
+    let visible = false, timer: ReturnType<typeof setTimeout> | undefined;
+    const read = () => {clearTimeout(timer); if (visible && !document.hidden) timer = setTimeout(() => {void markStaffRecord(resource, record).catch(() => {});}, 600);};
+    const observer = new IntersectionObserver(entries => { visible = entries[0].isIntersecting; read(); }, { threshold: 0 });
     observer.observe(element); document.addEventListener('visibilitychange', read);
-    return () => { observer.disconnect(); document.removeEventListener('visibilitychange', read); };
+    return () => {clearTimeout(timer); observer.disconnect(); document.removeEventListener('visibilitychange', read); };
   }, [resource, record._id, record.updatedAt]);
-  return <span ref={marker} aria-hidden="true" />;
+  return <span ref={marker} aria-hidden="true" style={{display:'block',width:1,height:1}} />;
 }

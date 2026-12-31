@@ -86,6 +86,8 @@ export interface ParentChildOverview {
 }
 
 export interface Country extends ArticleContent {
+  __v?: number;
+  updatedAt?: string;
   _id: string;
   name: string;
   nameAr?: string;
@@ -181,6 +183,8 @@ export interface EventRegistration {
 }
 
 export interface StudyField {
+  __v?: number;
+  updatedAt?: string;
   _id: string;
   name: string;
   slug?: string;
@@ -193,6 +197,8 @@ export interface StudyField {
 }
 
 export interface University extends ArticleContent {
+  __v?: number;
+  updatedAt?: string;
   _id: string;
   name: string;
   nameEn?: string;
@@ -230,6 +236,8 @@ export interface FavoriteItem {
 }
 
 export interface Program extends ArticleContent {
+  __v?: number;
+  updatedAt?: string;
   requiredDocumentTypes?: string[];
   _id: string;
   title: string;
@@ -317,6 +325,9 @@ export interface ApplicationCard {
 }
 
 export interface Application {
+  updatedAt?: string;
+  agentReferralCode?: string;
+  referringAgentName?: string;
   _id: string;
   card?: ApplicationCard;
   status: string;
@@ -449,6 +460,7 @@ export interface PayoutRequestItem {
 }
 
 export interface ReferralSummary {
+  registrations?: Array<{id:string;name:string;createdAt:string}>;
   referralCode: string;
   referralLink: string;
   summary: {

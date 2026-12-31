@@ -222,9 +222,10 @@ export const DashboardLayout = () => {
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-2 text-xs text-slate-500"><LayoutDashboard className="h-4 w-4 shrink-0" /><span>{language === "ar" ? "لوحة التحكم" : "Dashboard"}</span>{activeSection && <><span aria-hidden="true">/</span><span className="font-semibold text-slate-800">{activeSection.label}</span></>}</div>
         </div>
-        <div className="dashboard-content min-w-0"><Outlet /></div>
+        <div className="dashboard-content min-w-0"><StaffUnreadPanel/><Outlet /></div>
       </main>
       <DashboardBottomNav links={navigationLinks} />
     </div>
   );
 };
+import { StaffUnreadPanel } from '../components/admin/StaffUnreadPanel';

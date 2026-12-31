@@ -1,3 +1,4 @@
+import { StaffReadReceipt } from "../../components/admin/StaffReadReceipt";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { Download, PencilLine, Plus, Search, Trash2 } from "lucide-react";
 import { adminService } from "../../services/adminService";
@@ -183,6 +184,7 @@ export const AdminMarketingAssetsEnhancedPage = () => {
       <div className="grid gap-4">
         {visibleItems.map((item) => (
           <article key={item._id} className="panel p-5">
+              <StaffReadReceipt resource="marketingAssets" record={item} />
             <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
               <div>
                 <div className="flex flex-wrap items-center gap-2">

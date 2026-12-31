@@ -1,3 +1,4 @@
+import { StaffReadReceipt } from "../../components/admin/StaffReadReceipt";
 import { VoiceReply } from "../../components/VoiceReply";
 import { DocumentFileLink } from "../../components/DocumentFileLink";
 import { useEffect, useMemo, useState } from "react";
@@ -126,6 +127,7 @@ export const AdminSupportTicketsEnhancedPage = () => {
       <div className="space-y-4">
         {visibleItems.map((item) => (
           <article key={item._id} className="panel p-6">
+              <StaffReadReceipt resource="support" record={item} />
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h2 className="text-xl font-semibold text-slate-900">{item.subject}</h2>

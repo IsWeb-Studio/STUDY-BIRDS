@@ -79,6 +79,55 @@ async function markRead(user, resource, id, version) {
   countsCache.clear();
   return { ...state, unread: false };
 }
+
+async function saveReadBatch(user, def, snapshots) {
+  if (!snapshots.length) return;
+  const at = new Date();
+  await Receipt.init();
+  const operations = snapshots.map(state => ({ updateOne: {
+    filter: {resource: def.model, entity: new mongoose.Types.ObjectId(state.id)},
+    update: {$max: {revision: state.version}, $set: {readAt: at, readBy: user._id}}, upsert: true,
+  } }));
+  try { await Receipt.bulkWrite(operations, {ordered: false}); }
+  catch (error) {
+    if (error.code !== 11000 || error.writeErrors?.some(issue => issue.code !== 11000)) throw error;
+    await Receipt.bulkWrite(operations.map(operation => ({updateOne: {...operation.updateOne, upsert: false}})), {ordered: false});
+  }
+  if (def.model === 'MobileMessage') await sourceModel(def).updateMany({_id: {$in: snapshots.map(state => new mongoose.Types.ObjectId(state.id))}, recipient: user._id, readAt: null}, {$set: {readAt: at}}, {timestamps: false});
+  countsCache.clear();
+}
+
+async function markMany(user, resource, items) {
+  const def = definition(user, resource);
+  if (!Array.isArray(items) || items.length > 100 || items.some(item => !item || typeof item.id !== 'string' || !/^[a-f\d]{24}$/i.test(item.id) || typeof item.version !== 'string' || item.version.length > 100) || new Set(items.map(item => item.id)).size !== items.length) throw fail(400, 'اختر حتى 100 عنصر بنسخها المعروضة');
+  const current = await states(user, resource, items.map(item => item.id));
+  const accepted = [], conflicts = [];
+  for (const item of items) {
+    const state = current[item.id];
+    if (!state || state.version !== item.version) conflicts.push(item.id);
+    else accepted.push(state);
+  }
+  await saveReadBatch(user, def, accepted.filter(state => state.unread));
+  const counters = await summary(user, [resource]);
+  return {states: Object.fromEntries(accepted.map(state => [state.id, {...state, unread: false}])), conflicts, resources: counters.resources};
+}
+
+async function markAll(user, resource) {
+  const def = definition(user, resource), cutoff = new Date().toISOString() + ':9999999999';
+  // Save only the versions in this snapshot. A concurrent newer update stays unread.
+  const cursor = sourceModel(def).aggregate([
+    {$match: await matchFor(def, user)}, ...metadataStages(def),
+    {$project: {version: revisionExpression()}}, {$match: {version: {$lte: cutoff}}},
+  ]).cursor({batchSize: 500});
+  let batch = [], marked = 0;
+  for await (const row of cursor) {
+    batch.push({id: String(row._id), version: row.version});
+    if (batch.length === 500) {await saveReadBatch(user, def, batch); marked += batch.length; batch = [];}
+  }
+  await saveReadBatch(user, def, batch); marked += batch.length;
+  const counters = await summary(user, [resource]);
+  return {marked, resources: counters.resources};
+}
 async function summary(user, requested) {
   const keys = requested || Object.keys(registry).filter(key => { try { definition(user, key); return true; } catch { return false; } });
   if (!Array.isArray(keys) || keys.length > 60) throw fail(400, 'قائمة الأقسام غير صالحة');
@@ -128,4 +177,4 @@ async function detail(user, resource, id) {
   }
   return { record, state: (await states(user, resource, [id]))[id] };
 }
-module.exports = { registry, definition, revision, states, markRead, summary, unread, detail };
+module.exports = { registry, definition, revision, states, markRead, markMany, markAll, summary, unread, detail };

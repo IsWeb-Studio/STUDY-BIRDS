@@ -1,3 +1,4 @@
+import { StaffReadReceipt } from "../../components/admin/StaffReadReceipt";
 import { DocumentFileLink } from '../../components/DocumentFileLink';
 import { useEffect, useMemo, useState } from "react";
 import { adminService } from "../../services/adminService";
@@ -505,6 +506,7 @@ export const AdminStudentFinancialsEnhancedPage = () => {
         <div className="mt-6 space-y-4">
           {visibleProofs.map((proof) => (
             <article key={proof._id} className="rounded-3xl bg-slate-50 p-5">
+              <StaffReadReceipt resource="paymentProofs" record={proof} />
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <p className="font-semibold text-slate-900">

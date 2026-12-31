@@ -1,3 +1,4 @@
+import { StaffReadReceipt } from "../../components/admin/StaffReadReceipt";
 import { useEffect, useMemo, useState } from "react";
 import { adminService } from "../../services/adminService";
 import type { OrientationTestResultItem } from "../../types";
@@ -78,6 +79,7 @@ export const AdminStudentOrientationResultsEnhancedPage = () => {
         <div className="mt-6 space-y-4">
           {visibleItems.map((item) => (
             <article key={item._id} className="rounded-3xl border border-slate-200 bg-slate-50 p-6">
+              <StaffReadReceipt resource="orientation" record={item} />
               <h2 className="text-xl font-semibold text-slate-900">{item.student?.name || "--"}</h2>
               <p className="mt-1 text-sm text-slate-500">{item.student?.email || "--"}</p>
               <div className="mt-5 grid gap-4 md:grid-cols-2">

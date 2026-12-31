@@ -1,6 +1,6 @@
 import { ChevronDown, Search, X, type LucideIcon } from "lucide-react";
 import { useMemo, useState } from "react";
-import { Link, useLocation } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useLanguage } from "../../hooks/useLanguage";
 import { dt } from "../../utils/dashboardTranslations";
 import { useStaffReadSummary } from "../../hooks/useStaffReadSummary";
@@ -22,6 +22,7 @@ export const DashboardSidebar = ({
   onClose?: () => void;
 }) => {
   const location = useLocation();
+  const navigate = useNavigate();
   const readSummary = useStaffReadSummary();
   const { language } = useLanguage();
   const [query, setQuery] = useState("");
@@ -60,14 +61,16 @@ export const DashboardSidebar = ({
         {items.map((link) => {
           const active = activeHref === link.href;
           const Icon = link.icon;
+          const resources=readResourcesForPage[link.href.split('/').pop() || ''] || [],unread=countUnread(readSummary,resources);
           return (
+            <div className="relative" key={`${link.href}:${link.label}`}>
             <Link
               key={`${link.href}:${link.label}`}
               to={link.href}
               onClick={onNavigate}
               aria-current={active ? "page" : undefined}
               title={link.description || link.label}
-              className={`block rounded-xl border px-3 py-2.5 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${
+              className={`block rounded-xl border px-3 py-2.5 pe-14 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${
                 active
                   ? "border-blue-100 bg-blue-50 text-blue-800"
                   : "border-transparent text-slate-600 hover:bg-slate-50 hover:text-slate-900"
@@ -76,10 +79,11 @@ export const DashboardSidebar = ({
               <div className="flex items-center gap-3">
                 {Icon ? <Icon className={`h-4 w-4 shrink-0 ${active ? "text-blue-600" : "text-slate-400"}`} /> : null}
                 <span className="min-w-0 flex-1 text-xs font-semibold leading-5">{link.label}</span>
-                {countUnread(readSummary, readResourcesForPage[link.href.split('/').pop() || ''] || []) > 0 && <span title={language === 'ar' ? 'غير مقروء — مشترك بين الموظفين' : 'Unread — shared by staff'} className="rounded-full bg-blue-100 px-2 py-0.5 text-[10px] font-bold text-blue-800">{countUnread(readSummary, readResourcesForPage[link.href.split('/').pop() || ''] || [])}</span>}
                 {active && <ChevronDown className="h-3 w-3 shrink-0 -rotate-90 rtl:rotate-90" />}
               </div>
             </Link>
+            {unread>0 && <button type="button" aria-label={`${link.label}: ${unread} ${language==='ar'?'غير مقروء':'unread'}`} onClick={()=>{const resource=resources.find(key=>readSummary.resources[key]?.unread);navigate(`${link.href}?unread=1${resource?`&readResource=${resource}`:''}`);onNavigate?.();}} className="absolute end-3 top-1/2 min-h-8 min-w-8 -translate-y-1/2 rounded-full bg-blue-100 px-2 text-[10px] font-bold text-blue-800 focus-visible:ring-2 focus-visible:ring-blue-500">{unread}</button>}
+            </div>
           );
         })}
           </div>

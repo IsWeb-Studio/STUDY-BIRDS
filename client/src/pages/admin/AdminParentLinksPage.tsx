@@ -1,3 +1,4 @@
+import { StaffReadReceipt } from "../../components/admin/StaffReadReceipt";
 import { useEffect, useMemo, useState } from "react";
 import { CheckCircle2, Clock3, Filter, Users2, XCircle } from "lucide-react";
 import { adminService } from "../../services/adminService";
@@ -118,6 +119,7 @@ export const AdminParentLinksPage = () => {
 
             return (
               <article key={link._id} className="panel p-6">
+              <StaffReadReceipt resource="parents" record={link} />
                 <div className="flex flex-col gap-5 xl:flex-row xl:items-start xl:justify-between">
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-3">
