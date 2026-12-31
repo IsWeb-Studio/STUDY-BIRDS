@@ -1,6 +1,7 @@
+import { SkyHeader } from "../components/site/SkyHeader";
+import { Pager } from "../components/site/Pager";
 import { useEffect, useMemo, useState } from "react";
 import { ContentLoading } from '../components/ContentLoading';
-import { ChevronLeft, ChevronRight, ScrollText, Sparkles } from "lucide-react";
 import { useSearchParams } from "react-router-dom";
 import { ProgramCard } from "../components/marketing/ProgramCard";
 import { SearchFilter } from "../components/marketing/SearchFilter";
@@ -106,52 +107,13 @@ export const ProgramsPage = () => {
           "برامج جامعية",
         ]}
       />
-      <div>
-        <p className="text-sm font-semibold uppercase tracking-[0.3em] text-brand-700">{t("programs")}</p>
-        <h1 className="mt-3 text-4xl font-semibold text-slate-900">
-          {selectedStudyField ? tv(selectedStudyField.name) : t("searchProgramsTitle")}
-        </h1>
-      </div>
-      {selectedStudyField ? (
-        <div className="overflow-hidden rounded-[2rem] border border-slate-200 bg-white shadow-sm">
-          <div className="grid gap-0 lg:grid-cols-[320px_minmax(0,1fr)]">
-            <div className="relative h-72 bg-slate-950 lg:h-full">
-              {selectedStudyField.image ? (
-                <img src={getApiAssetUrl(selectedStudyField.image)} alt={tv(selectedStudyField.name)} className="h-full w-full object-cover" />
-              ) : (
-                <div className="h-full w-full bg-fusion" />
-              )}
-              <div className="absolute inset-0 bg-gradient-to-t from-slate-950/70 via-slate-950/20 to-transparent" />
-            </div>
-            <div className="p-6 lg:p-8">
-              <div className="inline-flex items-center gap-2 rounded-full bg-brand-50 px-3 py-1 text-xs font-semibold text-brand-700">
-                <Sparkles className="h-3.5 w-3.5" />
-                <span>{t("studyFieldBadge")}</span>
-              </div>
-              {selectedStudyField.description ? (
-                <p className="mt-4 max-w-3xl text-base leading-8 text-slate-600">{selectedStudyField.description}</p>
-              ) : (
-                <p className="mt-4 max-w-3xl text-base leading-8 text-slate-600">
-                  {language === "ar"
-                    ? `استعرض البرامج المتاحة في تخصص ${tv(selectedStudyField.name)} وقارن بين الجامعات والرسوم قبل اختيار البرنامج المناسب.`
-                    : `Browse the programs available in ${tv(selectedStudyField.name)} and compare universities and tuition before choosing the best fit.`}
-                </p>
-              )}
-              <div className="mt-6 rounded-3xl bg-slate-50 p-5 text-sm leading-7 text-slate-600">
-                <div className="inline-flex items-center gap-2 font-semibold text-slate-900">
-                  <ScrollText className="h-4 w-4 text-brand-700" />
-                  <span>{language === "ar" ? "عرض البرامج" : "Program view"}</span>
-                </div>
-                <p className="mt-3">
-                  {language === "ar"
-                    ? `يتم الآن عرض البرامج المرتبطة بتخصص ${tv(selectedStudyField.name)} فقط.`
-                    : `You are now viewing programs related to ${tv(selectedStudyField.name)} only.`}
-                </p>
-              </div>
-            </div>
-          </div>
-        </div>
-      ) : null}
+      <SkyHeader
+        title={selectedStudyField ? tv(selectedStudyField.name) : t("searchProgramsTitle")}
+        body={selectedStudyField ? selectedStudyField.description || (language === "ar"
+          ? `استعرض البرامج المتاحة في تخصص ${tv(selectedStudyField.name)} وقارن بين الجامعات والرسوم قبل اختيار البرنامج المناسب.`
+          : `Browse the programs available in ${tv(selectedStudyField.name)} and compare universities and tuition before choosing the best fit.`) : undefined}
+        aside={selectedStudyField?.image ? <img src={getApiAssetUrl(selectedStudyField.image)} alt="" className="max-h-72 w-full rounded-2xl object-cover" /> : undefined}
+      />
       <SearchFilter
         keyword={keyword}
         filters={filters}
@@ -165,7 +127,7 @@ export const ProgramsPage = () => {
       />
       {loading && <ContentLoading compact={programs.length > 0} />}
       {programs.length ? (
-        <div className="space-y-3" aria-busy={loading}>
+        <div className="space-y-5" aria-busy={loading}>
           {programs.map((program) => (
             <ProgramCard key={program._id} program={program} />
           ))}
@@ -173,35 +135,7 @@ export const ProgramsPage = () => {
       ) : !loading ? (
         <EmptyState title={t("noPrograms")} description={t("noProgramsDescription")} />
       ) : null}
-      {programPagination ? (
-        <div className="flex items-center justify-between gap-4 rounded-2xl border border-slate-200 px-4 py-3">
-          <p className="text-sm text-slate-600">
-            {language === "ar"
-              ? `صفحة ${programPagination.page} من ${programPagination.totalPages}`
-              : `Page ${programPagination.page} of ${programPagination.totalPages}`}
-          </p>
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              disabled={loading || !programPagination.hasPreviousPage}
-              onClick={() => setPage((current) => Math.max(1, current - 1))}
-              className="inline-flex items-center gap-2 rounded-full border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-700 disabled:opacity-50"
-            >
-              <ChevronLeft className="h-4 w-4" />
-              {language === "ar" ? "السابق" : "Previous"}
-            </button>
-            <button
-              type="button"
-              disabled={loading || !programPagination.hasNextPage}
-              onClick={() => setPage((current) => current + 1)}
-              className="inline-flex items-center gap-2 rounded-full border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-700 disabled:opacity-50"
-            >
-              {language === "ar" ? "التالي" : "Next"}
-              <ChevronRight className="h-4 w-4" />
-            </button>
-          </div>
-        </div>
-      ) : null}
+      {programPagination ? <Pager pagination={programPagination} loading={loading} onPage={setPage} /> : null}
     </div>
   );
 };

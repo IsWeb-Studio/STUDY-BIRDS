@@ -1,3 +1,4 @@
+import { SkyHeader } from "../components/site/SkyHeader";
 import { useEffect, useState } from "react";
 import { DestinationCard } from "../components/marketing/DestinationCard";
 import { Seo } from "../components/seo/Seo";
@@ -32,9 +33,8 @@ export const StudyDestinationsPage = () => {
           "دول الدراسة بالخارج",
         ]}
       />
-      <p className="text-sm font-semibold uppercase tracking-[0.3em] text-brand-700">{t("destinations")}</p>
-      <h1 className="mt-3 text-4xl font-semibold text-slate-900">{t("destinationsTitle")}</h1>
-      <div className="mt-8 grid gap-5 lg:grid-cols-3">
+      <SkyHeader title={t("destinationsTitle")} />
+      <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
         {countries.map((country) => (
           <DestinationCard key={country._id} country={country} />
         ))}

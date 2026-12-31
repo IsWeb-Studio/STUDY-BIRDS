@@ -1,3 +1,4 @@
+import { SkyHeader } from "../components/site/SkyHeader";
 import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { useLanguage } from '../hooks/useLanguage';
@@ -29,21 +30,22 @@ export const AccountDeletionRequestPage = () => {
       setError(getErrorMessage(reason, ar ? 'تعذر إكمال الطلب. حاول مجددًا.' : 'Unable to complete the request. Please retry.'));
     } finally { setBusy(false); }
   };
-  return <main className="mx-auto max-w-xl space-y-6 py-8" dir={ar ? 'rtl' : 'ltr'}>
+  return <div className="mx-auto max-w-2xl space-y-6 text-lg leading-9" dir={ar ? 'rtl' : 'ltr'}>
     <Seo title={ar ? 'حذف حساب Study Birds' : 'Delete your Study Birds account'}
       description="Request deletion of your Study Birds account and associated personal data without installing the app."
       canonicalPath="/delete-account" />
-    <h1 className="text-3xl font-semibold">{ar ? 'حذف حساب Study Birds' : 'Delete your Study Birds account'}</h1>
+    <SkyHeader title={ar ? 'حذف حساب Study Birds' : 'Delete your Study Birds account'}
+      body={ar ? 'هذا هو نفس الحساب المستعمل في تطبيق الموبايل (COVEY).' : 'This is the same account used in the mobile app (COVEY).'} />
     <p>{ar
       ? 'يمكنك طلب حذف حسابك وبياناتك الشخصية والمستندات والمحادثات والمحتوى الذي نشرته دون تنزيل التطبيق. نؤكد ملكيتك للحساب برمز يُرسل إلى بريدك. الحذف نهائي.'
       : 'Request deletion of your account, personal data, documents, conversations and published content without installing the app. We verify ownership using a code sent to your email. Deletion is permanent.'}</p>
     <p>{ar
       ? 'بعد التأكيد يُوقف الحساب وتبدأ الإزالة الآلية. تُعاد المحاولة عند تعطل التخزين. تُحتفظ سجلات المحاسبة الضرورية بعد إزالة بيانات الملف الشخصي منها. تواصل معنا للاستفسار عن السجلات المطلوب الاحتفاظ بها.'
       : 'After confirmation, access is disabled and automated cleanup begins. Storage failures are retried. Necessary accounting records are retained with profile information removed. Contact us about applicable record retention.'}</p>
-    {done ? <p role="status" className="panel p-6">{ar
+    {done ? <p role="status" className="text-xl font-semibold">{ar
       ? 'تم تأكيد طلب الحذف وإيقاف الحساب. بدأت إزالة البيانات؛ لا يلزم تنزيل التطبيق أو إرسال طلب آخر.'
       : 'Deletion confirmed and account access disabled. Data removal has started. You do not need to reinstall the app or submit another request.'}</p>
-      : <form onSubmit={submit} className="panel space-y-4 p-6">
+      : <form onSubmit={submit} className="space-y-4">
         <label className="block">{ar ? 'بريد الحساب' : 'Account email'}
           <input className="mt-2 w-full rounded-xl border p-3" type="email" autoComplete="email"
             dir="ltr" required maxLength={254} value={email} disabled={busy || sent}
@@ -58,7 +60,7 @@ export const AccountDeletionRequestPage = () => {
           </label>
         </>}
         {error && <p role="alert" className="text-rose-700">{error}</p>}
-        <button className="rounded-full bg-rose-700 px-6 py-3 text-white disabled:opacity-50" disabled={busy}>
+        <button className="button-navy !bg-rose-700" disabled={busy}>
           {busy ? (ar ? 'جارٍ التنفيذ…' : 'Processing…') : sent
             ? (ar ? 'تأكيد الحذف النهائي' : 'Confirm permanent deletion')
             : (ar ? 'إرسال رمز التأكيد' : 'Send confirmation code')}
@@ -70,5 +72,5 @@ export const AccountDeletionRequestPage = () => {
       </form>}
     <div className="flex gap-6 underline"><Link to="/privacy-policy">{ar ? 'سياسة الخصوصية' : 'Privacy policy'}</Link>
       <Link to="/contact">{ar ? 'تواصل معنا' : 'Contact us'}</Link></div>
-  </main>;
+  </div>;
 };

@@ -1,3 +1,4 @@
+import { SkyHeader } from "../components/site/SkyHeader";
 import { useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "../hooks/useAuth";
@@ -72,7 +73,7 @@ export const ContactPage = () => {
   };
 
   return (
-    <div className="grid gap-8 lg:grid-cols-2">
+    <div>
       <Seo
         title={seoText(language, `Contact ${SITE_NAME}`, `\u062a\u0648\u0627\u0635\u0644 \u0645\u0639 ${SITE_NAME}`)}
         description={seoText(
@@ -82,14 +83,12 @@ export const ContactPage = () => {
         )}
       />
 
-      <div className="panel border-t-4 border-t-accent-300 bg-white p-8">
-        <p className="text-sm font-semibold uppercase tracking-[0.3em] text-brand-700">{t("contact")}</p>
-        <h1 className="mt-3 text-4xl font-semibold text-slate-900">{t("contactTitle")}</h1>
-        {user?.role === "student" && <p className="mt-4 text-sm text-slate-600">{isArabic ? "لمتابعة طلبك والحفاظ على سجل الردود، استخدم " : "To follow your application and keep the conversation history, use "}<Link to="/student/support" className="font-semibold text-brand-700 underline">{isArabic ? "تذاكر الدعم داخل حسابك" : "support tickets in your account"}</Link>.</p>}
-        <p className="mt-4 text-slate-600">{t("contactBody")}</p>
-      </div>
+      <SkyHeader title={t("contactTitle")} body={t("contactBody")}>
+        {user?.role === "student" && <p className="text-lg leading-8">{isArabic ? "لمتابعة طلبك والحفاظ على سجل الردود، استخدم " : "To follow your application and keep the conversation history, use "}<Link to="/student/support" className="font-semibold text-brand-700 underline">{isArabic ? "تذاكر الدعم داخل حسابك" : "support tickets in your account"}</Link>.</p>}
+      </SkyHeader>
 
-      <div className="panel bg-white p-8">
+      <div className="grid gap-12 lg:grid-cols-[1.4fr_1fr]">
+      <section>
         <h2 className="text-2xl font-semibold text-slate-900">
           {isArabic ? "\u0623\u0631\u0633\u0644 \u0631\u0633\u0627\u0644\u0629 \u0625\u0644\u0649 \u0641\u0631\u064a\u0642\u0646\u0627" : "Send a message to our team"}
         </h2>
@@ -165,7 +164,7 @@ export const ContactPage = () => {
           <button
             type="submit"
             disabled={submitting}
-            className="inline-flex rounded-full bg-brand-900 px-6 py-3 text-sm font-semibold text-white transition hover:bg-brand-800 disabled:cursor-not-allowed disabled:opacity-70"
+            className="button-navy"
           >
             {submitting
               ? isArabic
@@ -177,7 +176,9 @@ export const ContactPage = () => {
           </button>
         </form>
 
-        <div className="mt-8 space-y-4 border-t border-slate-200 pt-8 text-slate-700">
+      </section>
+
+        <aside className="space-y-6 text-lg leading-8 text-slate-700">
           <p>
             {t("email")}: {siteSettings.contactEmail}
           </p>
@@ -192,12 +193,12 @@ export const ContactPage = () => {
           <div className="pt-2">
             <SocialLinks
               settings={siteSettings}
-              className="grid gap-3 sm:grid-cols-2"
-              itemClassName="group inline-flex items-center gap-3 rounded-3xl border border-slate-200 bg-white px-4 py-4 text-slate-700 transition hover:-translate-y-0.5 hover:border-accent-300 hover:bg-accent-50 hover:text-accent-700"
+              className="grid gap-2"
+              itemClassName="inline-flex min-h-12 items-center gap-3 font-semibold text-brand-900 underline-offset-4 hover:underline"
               labelClassName="text-sm font-medium"
             />
           </div>
-        </div>
+        </aside>
       </div>
     </div>
   );

@@ -1,3 +1,4 @@
+import { SkyHeader } from "../components/site/SkyHeader";
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { ArticleContentSection } from "../components/content/ArticleContentSection";
@@ -73,13 +74,11 @@ export const UniversityDetailsPage = () => {
           )}
           noIndex
         />
-        <div className="panel p-8">
-          <p className="text-sm font-semibold uppercase tracking-[0.3em] text-brand-700">{t("universities")}</p>
-          <h1 className="mt-3 text-3xl font-semibold text-slate-900">{loadError || dt(language, "loadUniversityFailed")}</h1>
-          <Link to="/universities" className="mt-6 inline-flex rounded-full bg-brand-900 px-5 py-3 text-sm font-semibold text-white">
+        <SkyHeader title={loadError || dt(language, "loadUniversityFailed")}>
+          <Link to="/universities" className="button-ticket">
             {t("universities")}
           </Link>
-        </div>
+        </SkyHeader>
       </>
     );
   }
@@ -121,7 +120,7 @@ export const UniversityDetailsPage = () => {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-14">
       <Seo
         title={uName}
         description={seoDescription}
@@ -133,68 +132,54 @@ export const UniversityDetailsPage = () => {
         ]}
         structuredData={structuredData}
       />
-      <section className="panel overflow-hidden p-0">
-        {coverImage ? (
-          <img src={getApiAssetUrl(coverImage)} alt={uName} className="h-80 w-full object-cover" />
-        ) : null}
-        <div className="grid gap-6 p-8 xl:grid-cols-[1.1fr_0.9fr]">
-          <div>
-            <p className="text-sm font-semibold uppercase tracking-[0.3em] text-brand-700">{tv(university.country?.name)}</p>
-            <h1 className="mt-3 text-4xl font-semibold text-slate-900">{uName}</h1>
-            <div className="mt-8 grid gap-4 md:grid-cols-3">
-              <div className="rounded-3xl bg-slate-50 p-5">
-                <div className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-500">{t("city")}</div>
-                <p className="mt-2 font-semibold text-slate-900">{tr(university.city) || dt(language, "notAvailable")}</p>
-              </div>
-              <div className="rounded-3xl bg-slate-50 p-5">
-                <div className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-500">{t("ranking")}</div>
-                <p className="mt-2 font-semibold text-slate-900">{university.ranking ? `#${university.ranking}` : dt(language, "notAvailable")}</p>
-              </div>
-              <div className="rounded-3xl bg-slate-50 p-5">
-                <div className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-500">{t("partnerStatus")}</div>
-                <p className="mt-2 font-semibold text-slate-900">{university.isPartnerInstitution ? t("yes") : t("no")}</p>
-              </div>
-            </div>
+      <SkyHeader
+        title={uName}
+        aside={coverImage ? <img src={getApiAssetUrl(coverImage)} alt={uName} className={`max-h-96 w-full rounded-2xl ${university.campusImages?.[0] ? "object-cover" : "bg-white object-contain p-6"}`} /> : undefined}
+      >
+        <div className="tile tile-program">
+          <div className="tile-main">
+            <span aria-hidden="true" className="pass-paper" />
+            <dl className="grid grid-cols-2 gap-x-6 gap-y-4">
+              {[
+                [t("country"), tv(university.country?.name)],
+                [t("city"), tr(university.city) || dt(language, "notAvailable")],
+                [t("ranking"), university.ranking ? `#${university.ranking}` : dt(language, "notAvailable")],
+                [t("partnerStatus"), university.isPartnerInstitution ? t("yes") : t("no")],
+              ].map(([label, value]) => <div key={label}><dt className="text-base text-slate-600">{label}</dt><dd className="text-lg font-bold">{value}</dd></div>)}
+            </dl>
           </div>
-
-          <div className="rounded-[2rem] bg-slate-950 p-6 text-white">
-            {university.logo ? (
-              <img src={getApiAssetUrl(university.logo)} alt={`${uName} logo`} className="h-20 w-20 rounded-3xl bg-white object-cover p-2" />
-            ) : null}
-            <h2 className="mt-5 text-2xl font-semibold">{dt(language, "browsePrograms")}</h2>
-            <p className="mt-3 text-sm leading-6 text-slate-300">{dt(language, "applicationFormSubtitle")}</p>
-            <div className="mt-6 rounded-3xl bg-white/10 p-4 text-sm text-slate-100">
-              {t("tuition")}: {formatCurrency(university.tuitionRange?.min)} - {formatCurrency(university.tuitionRange?.max)}
+          <div className="tile-stub">
+            <span aria-hidden="true" className="pass-paper" />
+            <div className="md:text-center">
+              <p className="text-base text-slate-600">{t("tuition")}</p>
+              <p className="ticket-font text-lg font-bold tabular-nums">{formatCurrency(university.tuitionRange?.min)} - {formatCurrency(university.tuitionRange?.max)}</p>
             </div>
-            <Link to={`/programs?university=${university._id}`} className="mt-6 inline-flex rounded-full bg-white px-5 py-3 text-sm font-semibold text-slate-950">
-              {dt(language, "browsePrograms")}
-            </Link>
-            {user?.role === "student" ? (
-              <button type="button" onClick={handleFavorite} disabled={favoriteLoading} className="mt-3 inline-flex rounded-full border border-white/20 px-5 py-3 text-sm font-semibold text-white">
-                {favoriteLoading ? (language === "ar" ? "جارٍ الحفظ..." : "Saving...") : language === "ar" ? "أضف إلى المفضلة" : "Add to Favorites"}
-              </button>
-            ) : null}
-            {favoriteMessage ? <p className="mt-3 text-sm text-slate-300">{favoriteMessage}</p> : null}
+            <Link to={`/programs?university=${university._id}`} className="button-ticket shrink-0">{dt(language, "browsePrograms")}</Link>
           </div>
         </div>
-      </section>
+        {user?.role === "student" ? (
+          <button type="button" onClick={handleFavorite} disabled={favoriteLoading} className="button-quiet mt-5">
+            {favoriteLoading ? (language === "ar" ? "جارٍ الحفظ..." : "Saving...") : language === "ar" ? "أضف إلى المفضلة" : "Add to Favorites"}
+          </button>
+        ) : null}
+        {favoriteMessage ? <p role="status" className="mt-3">{favoriteMessage}</p> : null}
+      </SkyHeader>
 
       {uOverview ? (
-        <section className="panel p-8">
-          <p className="text-sm font-semibold uppercase tracking-[0.3em] text-brand-700">{t("overview")}</p>
-          <h2 className="mt-3 text-2xl font-semibold text-slate-900">{uName}</h2>
-          <p className="mt-4 max-w-4xl text-base leading-8 text-slate-600">{uOverview}</p>
+        <section>
+          <h2>{t("overview")}</h2>
+          <p className="mt-3 max-w-3xl whitespace-pre-line text-lg leading-9 text-slate-700">{uOverview}</p>
         </section>
       ) : null}
 
       <ArticleContentSection article={university} language={language} />
 
       {university.campusImages?.length ? (
-        <section className="panel p-8">
-          <h2 className="text-2xl font-semibold text-slate-900">{dt(language, "availableCampusPhotos")}</h2>
+        <section>
+          <h2>{dt(language, "availableCampusPhotos")}</h2>
           <div className="mt-6 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
             {university.campusImages.map((imageUrl) => (
-              <img key={imageUrl} src={getApiAssetUrl(imageUrl)} alt={uName} className="h-56 w-full rounded-3xl object-cover" />
+              <img key={imageUrl} src={getApiAssetUrl(imageUrl)} alt={uName} className="h-56 w-full rounded-2xl object-cover" />
             ))}
           </div>
         </section>

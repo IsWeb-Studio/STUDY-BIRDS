@@ -53,7 +53,7 @@ export const SearchFilter = ({
   }, [filters.country, universities, universityQuery]);
 
   return (
-    <div className="program-search-filter panel grid w-full min-w-0 grid-cols-1 items-start gap-3 p-4 sm:grid-cols-2 lg:grid-cols-[1.2fr_1fr_0.85fr_1fr]">
+    <div className="program-search-filter grid w-full min-w-0 grid-cols-1 items-start gap-3 sm:grid-cols-2 lg:grid-cols-[1.2fr_1fr_0.85fr_1fr]">
       <input
         aria-label={t("searchKeyword")}
         value={keyword}
@@ -110,7 +110,7 @@ export const SearchFilter = ({
             }, 150);
           }}
           placeholder={t("allUniversities")}
-          className="w-full min-w-0 rounded-2xl border border-slate-200 py-3 pe-12 ps-11 outline-none ring-brand-300 focus:ring"
+          className="w-full min-w-0 rounded-2xl border border-slate-200 py-3 !pe-12 !ps-11 outline-none ring-brand-300 focus:ring"
         />
         {universityQuery ? (
           <button
@@ -128,7 +128,7 @@ export const SearchFilter = ({
           </button>
         ) : null}
         {isUniversityMenuOpen ? (
-          <div className="absolute z-20 mt-2 max-h-72 w-full overflow-y-auto rounded-3xl border border-slate-200 bg-white p-2 shadow-xl">
+          <div className="absolute z-20 mt-2 max-h-72 w-full overflow-y-auto rounded-2xl bg-white p-2 shadow-[0_18px_44px_rgba(10,25,49,0.22)]">
             <button
               type="button"
               onMouseDown={(event) => {
@@ -137,7 +137,7 @@ export const SearchFilter = ({
                 setIsUniversityMenuOpen(false);
                 onUniversitySelect("");
               }}
-              className="flex w-full items-center rounded-2xl px-4 py-3 text-right text-sm font-medium text-slate-600 transition hover:bg-slate-100"
+              className="flex w-full items-center rounded-2xl px-4 py-3 text-start text-sm font-medium text-slate-600 transition hover:bg-slate-100"
             >
               {t("allUniversities")}
             </button>
@@ -189,6 +189,7 @@ export const SearchFilter = ({
       }} /></div>
       <select
         value={filters.sortBy}
+        aria-label={language === "ar" ? "ترتيب النتائج" : "Sort results"}
         onChange={(event) => onFilterChange("sortBy", event.target.value)}
         className="rounded-2xl border border-slate-200 px-4 py-3 sm:col-span-2 lg:col-span-4"
       >

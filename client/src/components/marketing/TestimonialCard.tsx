@@ -1,43 +1,23 @@
-import { MapPin, Quote, Star } from "lucide-react";
+import { Star } from "lucide-react";
 import type { Testimonial } from "../../types";
 import { getApiAssetUrl } from "../../lib/api";
 import { getStudentPhoto } from "../../utils/marketingVisuals";
 
 export const TestimonialCard = ({ testimonial }: { testimonial: Testimonial }) => {
   const rating = testimonial.rating || 5;
-
   return (
-    <div className="panel bg-white p-4 sm:p-5 lg:p-6">
-      <div className="flex items-start justify-between gap-4">
-        <div className="flex items-center gap-4">
-          <img
-            src={testimonial.avatar ? getApiAssetUrl(testimonial.avatar) : getStudentPhoto(testimonial.studentName)}
-            alt={testimonial.studentName}
-            loading="lazy"
-            className="h-12 w-12 rounded-2xl object-cover sm:h-14 sm:w-14 lg:h-16 lg:w-16"
-          />
-          <div>
-            <p className="font-semibold text-slate-900">{testimonial.studentName}</p>
-            {testimonial.destination ? (
-              <p className="mt-1 inline-flex items-center gap-1 text-sm text-slate-500">
-                <MapPin size={14} />
-                {testimonial.destination}
-              </p>
-            ) : null}
-          </div>
-        </div>
-        <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-accent-100 text-accent-700">
-          <Quote size={18} />
+    <figure className="border-t-2 border-brand-900 pt-5">
+      <figcaption className="flex items-center gap-4">
+        <img src={testimonial.avatar ? getApiAssetUrl(testimonial.avatar) : getStudentPhoto(testimonial.studentName)} alt="" loading="lazy" className="h-14 w-14 rounded-full object-cover" />
+        <span>
+          <span className="block text-lg font-bold">{testimonial.studentName}</span>
+          {testimonial.destination ? <span className="block text-base text-slate-600">{testimonial.destination}</span> : null}
         </span>
+      </figcaption>
+      <div className="mt-4 flex gap-1 text-accent-700" role="img" aria-label={`${rating} / 5`}>
+        {Array.from({ length: 5 }).map((_, index) => <Star key={index} size={17} fill="currentColor" className={index < rating ? "" : "opacity-25"} />)}
       </div>
-
-      <div className="mt-5 flex gap-1 text-accent-700" aria-label={`${rating} out of 5`}>
-        {Array.from({ length: 5 }).map((_, index) => (
-          <Star key={index} size={16} fill="currentColor" className={index < rating ? "" : "opacity-25"} />
-        ))}
-      </div>
-
-      <p className="mt-3 text-sm leading-7 text-slate-700 sm:mt-4 sm:text-base lg:text-lg lg:leading-8">"{testimonial.quote}"</p>
-    </div>
+      <blockquote className="mt-3 text-lg leading-9 text-slate-700">{testimonial.quote}</blockquote>
+    </figure>
   );
 };

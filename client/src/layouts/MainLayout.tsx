@@ -10,9 +10,9 @@ export const MainLayout = () => {
   const fullBleed = FULL_BLEED_ROUTES.includes(pathname);
 
   return (
-    <div className="min-h-screen bg-slate-50">
+    <div className="site flex min-h-screen flex-col bg-slate-50">
       <Navbar />
-      <main className={fullBleed ? "" : "container-shell py-8"}>
+      <main className={`grow ${fullBleed ? "" : "container-shell py-8"}`}>
         <Outlet />
       </main>
       <Footer />

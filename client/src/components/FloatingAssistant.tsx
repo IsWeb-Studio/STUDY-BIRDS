@@ -22,6 +22,7 @@ import {
 } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { useAuth } from "../hooks/useAuth";
+import { useHeroVisible } from "../hooks/useHeroVisible";
 import { useLanguage } from "../hooks/useLanguage";
 import { SITE_NAME } from "../seo/site";
 import type { Role } from "../types";
@@ -52,7 +53,7 @@ interface FloatingPosition {
 }
 
 const ASSISTANT_NAME = "Study Birds AI";
-const ASSISTANT_POSITION_KEY = "studyBirdsAssistantPosition";
+const ASSISTANT_POSITION_KEY = "studyBirdsAssistantCorner";
 
 const getAssistantContent = (pathname: string, role: Role | undefined, language: "ar" | "en"): AssistantContent => {
   if (language === "ar") {
@@ -456,6 +457,7 @@ export const FloatingAssistant = () => {
   const { user } = useAuth();
   const { language, isRtl } = useLanguage();
   const [open, setOpen] = useState(false);
+  const heroVisible = useHeroVisible();
   const [draft, setDraft] = useState("");
   const [isThinking, setIsThinking] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
@@ -481,7 +483,7 @@ export const FloatingAssistant = () => {
     }
 
     const floatingRect = floatingContainerRef.current?.getBoundingClientRect();
-    const elementWidth = floatingRect?.width || 172;
+    const elementWidth = floatingRect?.width || 56;
     const elementHeight = floatingRect?.height || 56;
     const maxX = Math.max(12, window.innerWidth - elementWidth - 12);
     const bottomNavigationHeight = document.querySelector("[data-dashboard-bottom-nav]")?.getBoundingClientRect().height || 0;
@@ -546,10 +548,8 @@ export const FloatingAssistant = () => {
           }
         }
 
-        return clampPosition({
-          x: window.innerWidth - 188,
-          y: window.innerHeight - 80,
-        });
+        // Nothing saved: the button simply sits in the corner (see the fallback style below).
+        return null;
       });
     };
 
@@ -563,7 +563,8 @@ export const FloatingAssistant = () => {
       return;
     }
 
-    window.localStorage.setItem(ASSISTANT_POSITION_KEY, JSON.stringify(buttonPosition));
+    // Only a place the visitor dragged it to is worth remembering; the corner follows the window.
+    if (dragMovedRef.current) window.localStorage.setItem(ASSISTANT_POSITION_KEY, JSON.stringify(buttonPosition));
   }, [buttonPosition]);
 
   useEffect(() => {
@@ -716,21 +717,21 @@ export const FloatingAssistant = () => {
   const panelOpensToLeft = buttonPosition ? buttonPosition.x > viewportWidth / 2 : true;
   const panelOpensAbove = buttonPosition ? buttonPosition.y > 360 : true;
 
+  // The home ticket fills the screen; the assistant comes in once it has scrolled past.
+  if (heroVisible && !open) return null;
+
   return (
     <div className="pointer-events-none fixed inset-0 z-50" dir={isRtl ? "rtl" : "ltr"}>
       <div
         ref={floatingContainerRef}
-        className="pointer-events-auto absolute"
+        className={`pointer-events-auto absolute ${buttonPosition ? "" : "assistant-corner"}`}
         style={
           buttonPosition
             ? {
                 left: `${buttonPosition.x}px`,
                 top: `${buttonPosition.y}px`,
               }
-            : {
-                left: "1rem",
-                bottom: "1.5rem",
-              }
+            : undefined
         }
       >
         {open ? (
@@ -740,7 +741,7 @@ export const FloatingAssistant = () => {
             } ${panelOpensAbove ? "bottom-[calc(100%+0.75rem)]" : "top-[calc(100%+0.75rem)]"}`}
           >
             <div className="flex h-full flex-col bg-[linear-gradient(180deg,rgba(246,248,252,0.98)_0%,rgba(255,255,255,0.98)_100%)]">
-              <div className="border-b border-slate-200/80 bg-fusion px-5 pb-4 pt-5 text-white">
+              <div className="border-b border-slate-200/80 bg-brand-900 px-5 pb-4 pt-5 text-white">
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
                     <div className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/12 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.24em] text-brand-50">
@@ -904,22 +905,14 @@ export const FloatingAssistant = () => {
           type="button"
           onPointerDown={handleButtonPointerDown}
           onClick={handleButtonClick}
-          className={`inline-flex items-center gap-2 rounded-full bg-fusion px-3 py-2.5 text-sm font-semibold text-white shadow-[0_16px_40px_rgba(10,25,49,0.28)] transition hover:brightness-110 ${
-            isDragging ? "cursor-grabbing" : "cursor-grab"
+          className={`grid h-14 w-14 place-items-center rounded-full bg-brand-900 text-white shadow-[0_12px_30px_rgba(10,25,49,0.35)] ring-2 ring-white transition hover:bg-brand-700 focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-4 focus-visible:outline-accent ${
+            isDragging ? "cursor-grabbing" : "cursor-pointer"
           }`}
           style={{ touchAction: "none", userSelect: "none", WebkitUserSelect: "none" }}
           aria-expanded={open}
           aria-label={language === "ar" ? `فتح ${ASSISTANT_NAME}` : `Open ${ASSISTANT_NAME}`}
         >
-          <span className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-white/14">
-            <Bot size={18} />
-          </span>
-          <span className="flex flex-col items-start leading-tight">
-            <span>{ASSISTANT_NAME}</span>
-            <span className="text-[11px] font-medium text-brand-100">
-              {language === "ar" ? "اسحبني لأي مكان" : "Drag me anywhere"}
-            </span>
-          </span>
+          <Bot size={26} />
         </button>
       </div>
     </div>

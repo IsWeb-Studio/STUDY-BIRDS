@@ -1,4 +1,5 @@
-import { CalendarDays, Newspaper, PlayCircle, UserRound } from "lucide-react";
+import { SkyHeader } from "../components/site/SkyHeader";
+import { PlayCircle } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { ArticleContentSection } from "../components/content/ArticleContentSection";
@@ -74,7 +75,7 @@ export const ExhibitionDetailsPage = () => {
   if (error || !article || !articleContent || !seo) {
     return (
       <div className="space-y-4">
-        <Link to="/blog" className="inline-flex text-sm font-semibold text-brand-700">
+        <Link to="/blog" className="font-semibold underline underline-offset-4">
           {language === "ar" ? "العودة إلى المدونة" : "Back to the blog"}
         </Link>
         <div className="rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
@@ -101,67 +102,42 @@ export const ExhibitionDetailsPage = () => {
         structuredData={article.articleSchema}
       />
 
-      <section
-        className="relative overflow-hidden rounded-[2rem] text-white"
-        style={{
-          backgroundImage: heroImage
-            ? `linear-gradient(135deg, rgba(15,23,42,0.78), rgba(30,41,59,0.65)), url(${heroImage})`
-            : "linear-gradient(135deg, #0f172a, #1e3a8a)",
-          backgroundSize: "cover",
-          backgroundPosition: "center",
-        }}
+      <SkyHeader
+        title={article.title}
+        body={seo.metaDescription}
+        aside={heroImage ? <img src={heroImage} alt="" className="max-h-96 w-full rounded-2xl object-cover" /> : undefined}
       >
-        <div className="px-8 py-14 sm:px-10">
-          <div className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 py-2 text-xs font-semibold uppercase tracking-[0.28em] text-white/85">
-            <Newspaper className="h-4 w-4" />
-            {article.category || (language === "ar" ? "المدونة" : "Blog")}
-          </div>
-          <h1 className="mt-5 max-w-4xl text-4xl font-semibold leading-tight sm:text-5xl">{article.title}</h1>
-          <p className="mt-5 max-w-3xl text-base leading-8 text-white/85 sm:text-lg">{seo.metaDescription}</p>
-          <div className="mt-6 flex flex-wrap items-center gap-3 text-sm text-white/80">
-            {(seo.publishedAt || article.createdAt) ? (
-              <span className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1.5">
-                <CalendarDays className="h-4 w-4" />
-                {formatDate(seo.publishedAt || article.createdAt || "")}
-              </span>
-            ) : null}
-            {seo.authorName ? (
-              <span className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1.5">
-                <UserRound className="h-4 w-4" />
-                {seo.authorName}
-              </span>
-            ) : null}
-            <span className="rounded-full border border-white/15 bg-white/10 px-3 py-1.5">
-              {language === "ar"
-                ? `عدد الأقسام ${articleContent.articleHeadings?.filter(Boolean).length || 0}`
-                : `${articleContent.articleHeadings?.filter(Boolean).length || 0} sections`}
-            </span>
-          </div>
-        </div>
-      </section>
+        <p className="flex flex-wrap gap-x-6 gap-y-1 text-base font-semibold">
+          {seo.publishedAt || article.createdAt ? <span>{formatDate(seo.publishedAt || article.createdAt || "")}</span> : null}
+          {seo.authorName ? <span>{seo.authorName}</span> : null}
+          <span>{language === "ar"
+            ? `عدد الأقسام: ${articleContent.articleHeadings?.filter(Boolean).length || 0}`
+            : `Sections: ${articleContent.articleHeadings?.filter(Boolean).length || 0}`}</span>
+        </p>
+      </SkyHeader>
 
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <Link to="/blog" className="inline-flex text-sm font-semibold text-brand-700">
+        <Link to="/blog" className="font-semibold underline underline-offset-4">
           {language === "ar" ? "العودة إلى كل المقالات" : "Back to all articles"}
         </Link>
         {seo.categorySlug ? (
           <Link
             to={`/blog/category/${seo.categorySlug}`}
-            className="rounded-full border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-700"
+            className="pill inline-flex items-center"
           >
             {language === "ar" ? `تصنيف: ${seo.category}` : `Category: ${seo.category}`}
           </Link>
         ) : null}
       </div>
 
-      <article className="panel overflow-hidden p-0">
-        <div className="p-8">
-          <div className="space-y-3 text-sm leading-7 text-slate-600">{renderRichTextLines(article.body)}</div>
+      <article>
+        <div>
+          <div className="max-w-3xl space-y-4 text-lg leading-9 text-slate-700">{renderRichTextLines(article.body)}</div>
 
           {mainEmbedUrl ? (
-            <div className="mt-8 overflow-hidden rounded-[1.5rem] bg-slate-950 shadow-2xl">
+            <div className="mt-8 max-w-4xl overflow-hidden rounded-2xl bg-brand-900">
               <div className="flex items-center gap-2 border-b border-white/10 px-5 py-4 text-sm font-semibold text-white">
-                <PlayCircle className="h-5 w-5 text-orange-400" />
+                <PlayCircle className="h-5 w-5 text-accent" />
                 {language === "ar" ? "فيديو المقال" : "Article video"}
               </div>
               <iframe

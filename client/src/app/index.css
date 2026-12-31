@@ -48,17 +48,16 @@ textarea {
 .program-search-filter :where(input:not([type="range"]), select) {
   width: 100%;
   min-width: 0;
-  height: 44px;
+  height: 52px;
   padding-block: 0;
-  border-radius: 14px;
   background-color: white;
-  font-size: 0.875rem;
 }
 
 .program-search-filter .price-range-compact {
-  height: 44px;
-  border-radius: 14px;
-  padding-block: 3px;
+  height: 52px;
+  border: 1.5px solid #b9c4d6;
+  border-radius: 0.9rem;
+  padding-block: 2px;
 }
 
 .price-range-input {
@@ -118,35 +117,6 @@ textarea {
 
 .price-range-input:focus-visible::-moz-range-thumb {
   box-shadow: 0 0 0 4px #d8e1f1;
-}
-
-.program-list-card {
-  container: program-card / inline-size;
-}
-
-.program-list-card-content {
-  display: grid;
-  gap: 1.25rem;
-}
-
-.program-list-card-pricing {
-  border-top: 1px solid #f1f5f9;
-  padding-top: 1rem;
-}
-
-@container program-card (min-width: 36rem) {
-  .program-list-card-content {
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: center;
-  }
-
-  .program-list-card-pricing {
-    border-top: 0;
-    border-inline-start: 1px solid #e2e8f0;
-    padding-top: 0;
-    padding-inline-start: 1.5rem;
-    min-width: 15rem;
-  }
 }
 
 /* Shared dashboard design; public pages retain their own visual styles. */
@@ -402,86 +372,220 @@ textarea {
   );
 }
 
-/* Torn-paper edge for the stub after it is cut. */
-.ticket-torn-end {
-  -webkit-mask-image: linear-gradient(#000, #000),
-    conic-gradient(from -45deg at right 5px center, #000 90deg, transparent 0);
-  mask-image: linear-gradient(#000, #000),
-    conic-gradient(from -45deg at right 5px center, #000 90deg, transparent 0);
-  -webkit-mask-size: calc(100% - 7px) 100%, 10px 10px;
-  mask-size: calc(100% - 7px) 100%, 10px 10px;
-  -webkit-mask-position: left center, right center;
-  mask-position: left center, right center;
-  -webkit-mask-repeat: no-repeat, repeat-y;
-  mask-repeat: no-repeat, repeat-y;
+/* ---------- The ticket: two pieces of paper that meet at a perforation ----------
+   Each piece is cut on its own side, so they can really come apart.
+   `notch-*`: half circles where the pieces meet. `teeth-*`: that side after it is torn. */
+:root {
+  --notch-right: radial-gradient(circle 11px at right top, #0000 97%, #000) top / 100% 51% no-repeat, radial-gradient(circle 11px at right bottom, #0000 97%, #000) bottom / 100% 51% no-repeat;
+  --notch-left: radial-gradient(circle 11px at left top, #0000 97%, #000) top / 100% 51% no-repeat, radial-gradient(circle 11px at left bottom, #0000 97%, #000) bottom / 100% 51% no-repeat;
+  --notch-bottom: radial-gradient(circle 11px at left bottom, #0000 97%, #000) left / 51% 100% no-repeat, radial-gradient(circle 11px at right bottom, #0000 97%, #000) right / 51% 100% no-repeat;
+  --notch-top: radial-gradient(circle 11px at left top, #0000 97%, #000) left / 51% 100% no-repeat, radial-gradient(circle 11px at right top, #0000 97%, #000) right / 51% 100% no-repeat;
+  --teeth-right: linear-gradient(#000 0 0) left / calc(100% - 6px) 100% no-repeat, conic-gradient(from 225deg at 100% 50%, #000 90deg, #0000 0) right / 7px 14px repeat-y;
+  --teeth-left: linear-gradient(#000 0 0) right / calc(100% - 6px) 100% no-repeat, conic-gradient(from 45deg at 0% 50%, #000 90deg, #0000 0) left / 7px 14px repeat-y;
+  --teeth-bottom: linear-gradient(#000 0 0) top / 100% calc(100% - 6px) no-repeat, conic-gradient(from -45deg at 50% 100%, #000 90deg, #0000 0) bottom / 14px 7px repeat-x;
+  --teeth-top: linear-gradient(#000 0 0) bottom / 100% calc(100% - 6px) no-repeat, conic-gradient(from 135deg at 50% 0%, #000 90deg, #0000 0) top / 14px 7px repeat-x;
+  --notch-main: var(--notch-right);
+  --notch-stub: var(--notch-left);
+  --teeth-main: var(--teeth-right);
+  --teeth-stub: var(--teeth-left);
 }
 
-.ticket-torn-start {
-  -webkit-mask-image: linear-gradient(#000, #000),
-    conic-gradient(from 135deg at left 5px center, #000 90deg, transparent 0);
-  mask-image: linear-gradient(#000, #000),
-    conic-gradient(from 135deg at left 5px center, #000 90deg, transparent 0);
-  -webkit-mask-size: calc(100% - 7px) 100%, 10px 10px;
-  mask-size: calc(100% - 7px) 100%, 10px 10px;
-  -webkit-mask-position: right center, left center;
-  mask-position: right center, left center;
-  -webkit-mask-repeat: no-repeat, repeat-y;
-  mask-repeat: no-repeat, repeat-y;
+html[dir="rtl"] {
+  --notch-main: var(--notch-left);
+  --notch-stub: var(--notch-right);
+  --teeth-main: var(--teeth-left);
+  --teeth-stub: var(--teeth-right);
 }
 
-/* Vertical variant used by the stacked mobile ticket. */
-.ticket-torn-top {
-  -webkit-mask-image: linear-gradient(#000, #000),
-    conic-gradient(from -135deg at center top 5px, #000 90deg, transparent 0);
-  mask-image: linear-gradient(#000, #000),
-    conic-gradient(from -135deg at center top 5px, #000 90deg, transparent 0);
-  -webkit-mask-size: 100% calc(100% - 7px), 10px 10px;
-  mask-size: 100% calc(100% - 7px), 10px 10px;
-  -webkit-mask-position: center bottom, center top;
-  mask-position: center bottom, center top;
-  -webkit-mask-repeat: no-repeat, repeat-x;
-  mask-repeat: no-repeat, repeat-x;
+.pass-paper {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  background: #fff;
 }
 
-/* Two half-circle notches punched out of the card at the perforation. */
-.ticket-notched {
-  --notch-r: 11px;
-  --notch-x: 190px;
-  --notch-y: calc(100% - 92px);
-  -webkit-mask-composite: source-in;
-  mask-composite: intersect;
+.pass-paper img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 
-/* Phone: the pass is stacked, so the notches sit on the left and right edges. */
-.ticket-notched {
-  -webkit-mask-image: radial-gradient(circle var(--notch-r) at 0 var(--notch-y), transparent 99%, #000 100%),
-    radial-gradient(circle var(--notch-r) at 100% var(--notch-y), transparent 99%, #000 100%);
-  mask-image: radial-gradient(circle var(--notch-r) at 0 var(--notch-y), transparent 99%, #000 100%),
-    radial-gradient(circle var(--notch-r) at 100% var(--notch-y), transparent 99%, #000 100%);
+.pass-main,
+.pass-photo,
+.pass-stub > *,
+.tile-main,
+.tile-stub {
+  position: relative;
+  isolation: isolate;
 }
 
-@media (min-width: 640px) {
-  .ticket-notched {
-    -webkit-mask-image: radial-gradient(circle var(--notch-r) at var(--notch-x) 0, transparent 99%, #000 100%),
-      radial-gradient(circle var(--notch-r) at var(--notch-x) 100%, transparent 99%, #000 100%);
-    mask-image: radial-gradient(circle var(--notch-r) at var(--notch-x) 0, transparent 99%, #000 100%),
-      radial-gradient(circle var(--notch-r) at var(--notch-x) 100%, transparent 99%, #000 100%);
+/* Side by side. */
+:is(.pass-main, .tile-main) .pass-paper {
+  border-start-start-radius: var(--paper-r, 1.6rem);
+  border-end-start-radius: var(--paper-r, 1.6rem);
+  -webkit-mask: var(--notch-main);
+  mask: var(--notch-main);
+}
+
+:is(.pass-stub, .tile-stub) .pass-paper {
+  border-start-end-radius: var(--paper-r, 1.6rem);
+  border-end-end-radius: var(--paper-r, 1.6rem);
+  -webkit-mask: var(--notch-stub);
+  mask: var(--notch-stub);
+}
+
+:is(.pass-stub, .tile-stub) .pass-paper::before {
+  content: "";
+  position: absolute;
+  inset-block: 16px;
+  inset-inline-start: 0;
+  border-inline-start: 2px dashed #b9c4d6;
+}
+
+.pass {
+  display: flex;
+  filter: drop-shadow(0 26px 34px rgba(10, 25, 49, 0.24));
+}
+
+.pass-main {
+  z-index: 1;
+}
+
+.pass[data-torn] .pass-main .pass-paper {
+  -webkit-mask: var(--teeth-main);
+  mask: var(--teeth-main);
+}
+
+.pass[data-torn] .pass-stub .pass-paper {
+  -webkit-mask: var(--teeth-stub);
+  mask: var(--teeth-stub);
+}
+
+.pass[data-torn] .pass-stub .pass-paper::before {
+  display: none;
+}
+
+.pass .pass-photo {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.pass-photo-name {
+  position: absolute;
+  bottom: 0.6rem;
+  inset-inline: 1.25rem;
+  font-weight: 700;
+  font-size: clamp(1.5rem, 4.6vw, 3.2rem);
+  line-height: 1.35;
+  color: #fff;
+  text-shadow: 0 1px 3px rgba(10, 25, 49, 0.6), 0 2px 18px rgba(10, 25, 49, 0.8);
+}
+
+/* Stacked: the search pass on a phone, and the tickets in a grid. The cut runs across. */
+@media (max-width: 639px) {
+  .pass {
+    flex-direction: column;
+    --notch-main: var(--notch-bottom);
+    --notch-stub: var(--notch-top);
+    --teeth-main: var(--teeth-bottom);
+    --teeth-stub: var(--teeth-top);
+  }
+
+  .pass-main .pass-paper {
+    border-radius: 1.6rem 1.6rem 0 0;
+  }
+
+  .pass-stub .pass-paper {
+    border-radius: 0 0 1.6rem 1.6rem;
+  }
+
+  .pass-stub .pass-paper::before {
+    inset: 0 16px auto;
+    border: 0;
+    border-top: 2px dashed #b9c4d6;
   }
 }
 
-/* Perforation: horizontal when stacked, vertical once the stub sits beside the pass. */
-.ticket-perforation {
-  background-image: linear-gradient(90deg, #cbd5e1 0 6px, transparent 6px 12px);
-  background-size: 12px 1.5px;
-  background-repeat: repeat-x;
-  background-position: center;
+.tile {
+  --paper-r: 1.25rem;
+  display: flex;
+  color: #0a1931;
+  filter: drop-shadow(0 14px 22px rgba(10, 25, 49, 0.14));
 }
 
-@media (min-width: 640px) {
-  .ticket-perforation {
-    background-image: linear-gradient(180deg, #cbd5e1 0 6px, transparent 6px 12px);
-    background-size: 1.5px 12px;
-    background-repeat: repeat-y;
+.tile-main {
+  display: block;
+  min-width: 0;
+  flex: 1;
+}
+
+.tile-stub {
+  display: flex;
+  width: clamp(7rem, 26%, 11rem);
+  flex-shrink: 0;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  padding: 0.9rem;
+  transition: transform 0.25s ease-out;
+}
+
+a.tile:hover .tile-stub,
+.tile:has(.tile-main a:hover) .tile-stub {
+  transform: translateX(6px);
+}
+
+html[dir="rtl"] a.tile:hover .tile-stub,
+html[dir="rtl"] .tile:has(.tile-main a:hover) .tile-stub {
+  transform: translateX(-6px);
+}
+
+.tile-tall {
+  height: 100%;
+  flex-direction: column;
+  --notch-main: var(--notch-bottom);
+  --notch-stub: var(--notch-top);
+}
+
+.tile-tall .tile-main .pass-paper {
+  border-radius: var(--paper-r) var(--paper-r) 0 0;
+}
+
+.tile-tall .tile-stub {
+  width: auto;
+  flex-direction: row;
+  justify-content: space-between;
+  padding: 0.9rem 1.1rem 1rem;
+}
+
+.tile-tall .tile-stub .pass-paper {
+  border-radius: 0 0 var(--paper-r) var(--paper-r);
+}
+
+.tile-tall .tile-stub .pass-paper::before {
+  inset: 0 16px auto;
+  border: 0;
+  border-top: 2px dashed #b9c4d6;
+}
+
+html[dir] a.tile-tall:hover .tile-stub,
+html[dir] .tile-tall:has(.tile-main a:hover) .tile-stub {
+  transform: translateY(6px);
+}
+
+a.tile:focus-visible {
+  outline: 3px solid #e65c00;
+  outline-offset: 4px;
+  border-radius: var(--paper-r);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tile-stub {
+    transition: none;
   }
 }
 
@@ -489,10 +593,6 @@ textarea {
 .ticket-field {
   font-size: 16px;
   min-height: 44px;
-}
-
-.fogged-scene {
-  touch-action: pan-y;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -557,3 +657,93 @@ html[dir="rtl"] .glass-input[type="email"] { text-align: right; }
   .glass-code span { height: 3.5rem; }
 }
 @media (prefers-reduced-motion: reduce) { .glass-title, .glass-late .glass-error { animation: none; } }
+
+/* ---------- Public pages ----------
+   Everything here is scoped to .site (MainLayout), so the dashboards keep their own look. */
+.site { overflow-x: clip; color: #0a1931; }
+.site :is(h1, h2, h3, h4) { font-family: "Alexandria", Tahoma, "Segoe UI", sans-serif; color: inherit; text-wrap: balance; }
+.site .uppercase { text-transform: none; }
+.site [class*="tracking-["] { letter-spacing: 0; }
+.site .text-xs { font-size: 0.875rem; line-height: 1.5; }
+.site .text-sm { font-size: 1rem; line-height: 1.75; }
+.site .text-slate-400, .site .text-slate-500 { color: #4a5a76; }
+.site main h2 { font-size: clamp(1.6rem, 3vw, 2.25rem); font-weight: 700; line-height: 1.4; }
+.site main h3 { line-height: 1.5; }
+
+/* Long text, questions and forms sit on the page itself; only tickets are paper. */
+.site main .panel { border: 0; border-radius: 0; background: none; box-shadow: none; padding: 0; }
+
+.site :is(input:not([type="range"], [type="checkbox"], [type="radio"], [type="file"]), select, textarea):not(.ticket-field, .glass-input, .glass-code input) {
+  min-height: 3.25rem; border: 1.5px solid #b9c4d6; border-radius: 0.9rem; background-color: #fff; padding: 0.6rem 1rem; font-size: 1rem; font-weight: 400; color: #0a1931; outline: none;
+}
+.site :is(input, select, textarea):not(.ticket-field, .glass-input, .glass-code input):focus-visible { border-color: #1a3a7a; box-shadow: 0 0 0 3px rgba(26, 58, 122, 0.18); }
+.site ::placeholder { color: #5b6b87; opacity: 1; }
+
+.button-ticket, .button-navy, .button-quiet { display: inline-flex; min-height: 2.9rem; align-items: center; justify-content: center; gap: 0.6rem; border-radius: 999px; padding: 0.5rem 1.4rem; font: 700 1rem / 1.4 Alexandria, Tahoma, sans-serif; text-align: center; transition: background-color 0.2s; }
+.button-ticket { background: #ff9d42; color: #0a1931; }
+.button-ticket:hover, a:hover > * > .button-ticket { background: #ffb36f; }
+.button-navy { background: #0a1931; color: #fff; }
+.button-navy:hover { background: #142d5d; }
+.button-quiet { border: 1.5px solid #b9c4d6; background: #fff; color: #0a1931; }
+.button-quiet:hover { border-color: #0a1931; }
+:is(.button-ticket, .button-navy, .button-quiet):disabled { opacity: 0.55; }
+.site :is(a, button):focus-visible { outline: 3px solid #e65c00; outline-offset: 3px; }
+
+.pills { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+.pill { min-height: 2.75rem; border: 1.5px solid #b9c4d6; border-radius: 999px; background: #fff; padding: 0.4rem 1.2rem; font-size: 1rem; font-weight: 600; color: #0a1931; transition: border-color 0.2s; }
+.pill:hover { border-color: #0a1931; }
+.pill-on { border-color: #0a1931; background: #0a1931; color: #fff; }
+@media (max-width: 639px) {
+  .pills { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-inline: -1rem; padding-inline: 1rem; }
+  .pills > * { flex-shrink: 0; }
+}
+
+.sky-header, .sky-band { position: relative; width: 100vw; margin-inline: calc(50% - 50vw); }
+.sky-header { margin-top: -7rem !important; padding-block: 8.5rem 3.5rem; }
+.sky-header h1 { max-width: 22ch; font-size: clamp(2.1rem, 5vw, 3.6rem); font-weight: 700; line-height: 1.3; }
+.sky-body { margin-top: 0.9rem; max-width: 42rem; font-size: 1.125rem; line-height: 1.85; color: #1b2c4b; }
+.sky-clouds { position: absolute; inset: 0; background: url("/design/clouds.webp") center 30% / cover; -webkit-mask-image: linear-gradient(#000 45%, transparent); mask-image: linear-gradient(#000 45%, transparent); }
+.sky-band { padding-block: 6rem 9rem; }
+.sky-band .sky-clouds { -webkit-mask-image: linear-gradient(transparent, #000 45%); mask-image: linear-gradient(transparent, #000 45%); }
+.sky-band h2 { font-size: clamp(1.9rem, 4.4vw, 3.2rem) !important; }
+@media (max-width: 767px) {
+  .sky-clouds { background-image: url("/design/clouds-mobile.webp"); background-position: center top; }
+  .sky-header { padding-block: 7.5rem 2.25rem; }
+  .sky-band { padding-block: 4rem 6rem; }
+}
+
+.rail { display: flex; gap: 1.25rem; overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none; margin-inline: -1rem; padding: 1.5rem 1rem 2.5rem; }
+.rail > .tile { height: auto; }
+.rail > * { width: min(21rem, 82vw); flex-shrink: 0; scroll-snap-align: center; }
+.rail-narrow > * { width: min(17rem, 70vw); }
+
+.tile-image { position: relative; display: block; height: 11.5rem; overflow: hidden; border-radius: 1.25rem 1.25rem 0 0; background: #eef2f8; }
+.tile-image img { width: 100%; height: 100%; }
+.tile-image-empty { background: url("/design/clouds.webp") center / cover; }
+
+.tile-program .tile-main { padding: 1.25rem 1.4rem; }
+.tile-program .tile-stub { width: 14rem; }
+@media (max-width: 767px) {
+  .tile-program { flex-direction: column; --notch-main: var(--notch-bottom); --notch-stub: var(--notch-top); }
+  .tile-program .tile-main .pass-paper { border-radius: var(--paper-r) var(--paper-r) 0 0; }
+  .tile-program .tile-stub { width: auto; flex-direction: row; justify-content: space-between; padding: 0.9rem 1.2rem 1rem; }
+  .tile-program .tile-stub .pass-paper { border-radius: 0 0 var(--paper-r) var(--paper-r); }
+  .tile-program .tile-stub .pass-paper::before { inset: 0 16px auto; border: 0; border-top: 2px dashed #b9c4d6; }
+}
+
+.facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: 1.25rem 2rem; }
+.facts > * { border-top: 2px solid #0a1931; padding-top: 0.7rem; }
+.questions > * { border-bottom: 1px solid #c6d0df; }
+
+/* Torn paper along the top. */
+.site-footer {
+  position: relative; z-index: 1; margin-top: 4rem; padding-top: 1.5rem; background: #0a1931; color: #fff;
+  -webkit-mask: linear-gradient(#000 0 0) bottom / 100% calc(100% - 11px) no-repeat, conic-gradient(from 135deg at 50% 0%, #000 90deg, #0000 0) top / 24px 12px repeat-x;
+  mask: linear-gradient(#000 0 0) bottom / 100% calc(100% - 11px) no-repeat, conic-gradient(from 135deg at 50% 0%, #000 90deg, #0000 0) top / 24px 12px repeat-x;
+}
+.site-footer a:hover { color: #fff; text-decoration: underline; text-underline-offset: 4px; }
+main:has(.glass-scene) + .site-footer, main:has(> :last-child .sky-band:last-child, .sky-band:last-child) + .site-footer { margin-top: -12px; }
+main:has(.sky-band:last-child) { padding-bottom: 0; }
+
+.assistant-corner { right: 1rem; bottom: 1rem; }
+body:has([data-dashboard-bottom-nav]) .assistant-corner { bottom: 6rem; }

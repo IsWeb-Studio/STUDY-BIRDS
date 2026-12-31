@@ -148,6 +148,7 @@ export const AppRoutes = () => (
         <Route path="/faqs" element={<FaqPage />} />
         <Route path="/partner" element={<PartnerPage />} />
         <Route path="/become-agent" element={<BecomeAgentPage />} />
+        <Route path="*" element={<NotFoundPage />} />
       </Route>
 
       <Route element={<ProtectedRoute />}><Route element={<MainLayout />}><Route path="/account/security" element={<AccountSecurityPage />} /><Route path="/account/delete" element={<DeleteAccountPage />} /></Route></Route>
@@ -262,7 +263,6 @@ export const AppRoutes = () => (
         </Route>
       </Route>
 
-      <Route path="*" element={<NotFoundPage />} />
     </Routes>
   </Suspense>
 );

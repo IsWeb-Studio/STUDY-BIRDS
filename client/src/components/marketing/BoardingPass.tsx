@@ -1,5 +1,5 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
-import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { AnimatePresence, motion, useReducedMotion, type MotionValue } from "framer-motion";
 import { ChevronDown } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../hooks/useAuth";
@@ -14,8 +14,16 @@ import {
   TUITION_STEPS,
 } from "./boardingPassSearch";
 
-const STUB_WIDTH = 190;
-const STUB_HEIGHT = 92;
+/** Scrolling drives these: the photo comes up on the paper, then the stub is torn off and moves away. */
+export type PassTear = {
+  torn: boolean;
+  photoClip: MotionValue<string>;
+  photo?: string;
+  photoLabel: string;
+  stubX: MotionValue<number>;
+  stubY: MotionValue<number>;
+  stubRotate: MotionValue<number>;
+};
 
 type BoardingPassProps = {
   countries: Country[];
@@ -23,6 +31,7 @@ type BoardingPassProps = {
   onCountryChange: (countryId: string) => void;
   /** Set while the visitor is typing, so the parent can pause the pointer tilt. */
   onTypingChange?: (typing: boolean) => void;
+  tear?: PassTear;
 };
 
 export const BoardingPass = ({
@@ -30,6 +39,7 @@ export const BoardingPass = ({
   selectedCountry,
   onCountryChange,
   onTypingChange,
+  tear,
 }: BoardingPassProps) => {
   const { t, language, tv } = useLanguage();
   const { user } = useAuth();
@@ -131,11 +141,9 @@ export const BoardingPass = ({
     }
   };
 
-  const fieldLabelClass = "block text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-400";
-  const notchStyle = {
-    "--notch-x": isRtl ? `${STUB_WIDTH}px` : `calc(100% - ${STUB_WIDTH}px)`,
-    "--notch-y": `calc(100% - ${STUB_HEIGHT}px)`,
-  } as React.CSSProperties;
+  const fieldLabelClass = "block text-sm font-semibold text-slate-600";
+  const torn = tear?.torn || tearing || undefined;
+  const stubLabel = tear?.torn && !selectedCountry ? tear.photoLabel : destinationLabel;
 
   return (
     <form
@@ -144,17 +152,15 @@ export const BoardingPass = ({
         event.preventDefault();
         submitSearch();
       }}
-      className="ticket-font w-full max-w-[min(100%,58rem)]"
+      className="ticket-font relative w-full max-w-[min(100%,58rem)]"
       aria-label={t("ticketBoardingPass")}
     >
-      <div
-        className="ticket-notched flex flex-col overflow-hidden rounded-[1.6rem] bg-white shadow-[0_30px_80px_rgba(10,25,49,0.28)] sm:flex-row"
-        style={notchStyle}
-      >
+      <div className="pass" data-torn={torn}>
         {/* ---------- Main part ---------- */}
-        <div className="order-1 min-w-0 flex-1 p-4 sm:p-7">
+        <div className="pass-main order-1 min-w-0 flex-1 p-4 sm:p-7">
+          <span aria-hidden="true" className="pass-paper" />
           <div className="flex items-center justify-between gap-3">
-            <span className="text-xs font-bold uppercase tracking-[0.2em] text-accent-700 sm:text-sm">
+            <span className="text-base font-bold text-[#a84300]">
               {t("ticketBoardingPass")}
             </span>
             <img
@@ -208,7 +214,7 @@ export const BoardingPass = ({
           </div>
 
           {/* Subject / budget / seat */}
-          <div className="mt-3 grid gap-2 sm:mt-7 sm:grid-cols-3 sm:gap-4">
+          <div className="mt-3 grid gap-2.5 sm:mt-7 sm:grid-cols-3 sm:gap-4">
             <div ref={subjectWrapperRef} className="relative min-w-0">
               <label className={fieldLabelClass} htmlFor={`${listboxId}-subject`}>
                 {t("ticketSubject")}
@@ -235,7 +241,7 @@ export const BoardingPass = ({
                   setActiveSuggestion(-1);
                 }}
                 onKeyDown={handleSubjectKeyDown}
-                className="ticket-field mt-1 w-full border-0 border-b-2 border-slate-200 bg-transparent pb-1 font-semibold text-brand-900 outline-none transition focus:border-accent"
+                className="ticket-field mt-1 w-full border-0 border-b-2 border-slate-300 bg-transparent pb-1 font-semibold text-brand-900 outline-none transition focus:border-accent"
               />
               {suggestionsOpen && suggestions.length ? (
                 <ul
@@ -273,7 +279,7 @@ export const BoardingPass = ({
                   id={`${listboxId}-budget`}
                   value={tuitionMax}
                   onChange={(event) => setTuitionMax(event.target.value)}
-                  className="ticket-field mt-1 w-full appearance-none border-0 border-b-2 border-slate-200 bg-transparent pb-1 pe-6 font-semibold text-brand-900 outline-none transition focus:border-accent"
+                  className="ticket-field mt-1 w-full appearance-none border-0 border-b-2 border-slate-300 bg-transparent pb-1 pe-6 font-semibold text-brand-900 outline-none transition focus:border-accent"
                 >
                   <option value="">{t("ticketBudgetAny")}</option>
                   {TUITION_STEPS.map((step) => (
@@ -296,31 +302,37 @@ export const BoardingPass = ({
               </p>
             </div>
           </div>
+          {tear ? (
+            <motion.div aria-hidden="true" style={{ clipPath: tear.photoClip }} className="pass-photo">
+              <span className="pass-paper !bg-brand-900">{tear.photo ? <img src={tear.photo} alt="" decoding="async" /> : null}</span>
+              <span className="pass-photo-name">{tear.photoLabel}</span>
+            </motion.div>
+          ) : null}
         </div>
-
-        {/* ---------- Perforation ---------- */}
-        <div
-          aria-hidden="true"
-          className="ticket-perforation order-2 h-px w-full shrink-0 sm:h-auto sm:w-px"
-        />
 
         {/* ---------- Stub ---------- */}
         <motion.div
-          animate={tearing ? { x: isRtl ? -40 : 40, rotate: isRtl ? -8 : 8, opacity: 0 } : {}}
-          transition={{ duration: 0.45, ease: "easeIn" }}
-          className="order-3 flex shrink-0 items-center justify-between gap-4 p-4 sm:w-[190px] sm:flex-col sm:justify-center sm:gap-4 sm:p-5"
+          style={tear ? { x: tear.stubX, y: tear.stubY, rotate: tear.stubRotate } : undefined}
+          className="pass-stub order-2"
         >
-          <p className="truncate text-sm font-bold text-brand-900 sm:text-base">{destinationLabel}</p>
+        <motion.div
+          animate={tearing ? { x: isRtl ? -46 : 46, y: 34, rotate: isRtl ? -11 : 11 } : {}}
+          transition={{ duration: 0.45, ease: "easeIn" }}
+          className="relative flex h-full shrink-0 items-center justify-between gap-4 p-4 sm:w-[190px] sm:flex-col sm:justify-center sm:gap-4 sm:p-5"
+        >
+          <span aria-hidden="true" className="pass-paper" />
+          <p className="truncate text-base font-bold text-brand-900">{stubLabel}</p>
           <span
             aria-hidden="true"
             className="ticket-barcode hidden h-12 w-full rounded-sm sm:block"
           />
           <button
             type="submit"
-            className="ticket-field inline-flex shrink-0 items-center justify-center whitespace-nowrap rounded-full bg-accent px-4 text-[15px] font-bold leading-tight text-brand-900 transition hover:bg-accent-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-900 sm:w-full"
+            className="ticket-field inline-flex shrink-0 items-center justify-center whitespace-nowrap rounded-full bg-accent px-4 text-base font-bold leading-tight text-brand-900 transition hover:bg-accent-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-900 sm:w-full"
           >
             {t("ticketShowPrograms")}
           </button>
+        </motion.div>
         </motion.div>
       </div>
     </form>

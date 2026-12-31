@@ -1,5 +1,6 @@
+import { SkyHeader } from "../components/site/SkyHeader";
 import { useEffect, useState } from "react";
-import { ArrowLeft, BadgeCheck, BriefcaseBusiness, Mail, MessageCircleMore } from "lucide-react";
+import { Mail, MessageCircleMore } from "lucide-react";
 import { Link } from "react-router-dom";
 import { Seo } from "../components/seo/Seo";
 import { useAuth } from "../hooks/useAuth";
@@ -86,41 +87,31 @@ export const BecomeAgentPage = () => {
         )}
       />
 
-      <section className="panel overflow-hidden p-8 sm:p-10">
-        <div className="max-w-3xl">
-          <div className="inline-flex items-center gap-2 rounded-full bg-brand-50 px-4 py-2 text-sm font-semibold text-brand-700">
-            <BriefcaseBusiness className="h-4 w-4" />
-            {isArabic ? "فرصة جديدة داخل Study Birds" : "A new role inside Study Birds"}
-          </div>
-          <h1 className="mt-5 text-4xl font-semibold text-slate-900 sm:text-5xl">
-            {isArabic ? "كن وكيلاً مع Study Birds" : `Become an Agent with ${SITE_NAME}`}
-          </h1>
-          <p className="mt-5 text-lg leading-8 text-slate-600">
-            {isArabic
-              ? "إذا كنت طالبًا وتريد تطوير دورك، يمكنك بدء طريقك كوكيل ومساعدة طلاب آخرين في الوصول إلى البرامج والجامعات المناسبة لهم."
-              : "If you are a student and want to grow your role, you can start your path as an agent and support other students in finding the right programs and universities."}
-          </p>
-
+      <SkyHeader
+        title={isArabic ? "كن وكيلاً مع Study Birds" : `Become an Agent with ${SITE_NAME}`}
+        body={isArabic
+          ? "إذا كنت طالبًا وتريد تطوير دورك، يمكنك بدء طريقك كوكيل ومساعدة طلاب آخرين في الوصول إلى البرامج والجامعات المناسبة لهم."
+          : "If you are a student and want to grow your role, you can start your path as an agent and support other students in finding the right programs and universities."}
+      >
           {statusLabel ? (
-            <div className="mt-6 rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-medium text-slate-700">
+            <div className="mb-4 text-lg font-semibold">
               {statusLabel}
             </div>
           ) : null}
-          {requestMessage ? <div className="mt-4 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700">{requestMessage}</div> : null}
-          {requestError ? <div className="mt-4 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">{requestError}</div> : null}
+          {requestMessage ? <div className="mb-4 font-semibold text-emerald-800">{requestMessage}</div> : null}
+          {requestError ? <div className="mb-4 font-semibold text-rose-700">{requestError}</div> : null}
 
-          <div className="mt-8 flex flex-wrap gap-3">
+          <div className="flex flex-wrap gap-3">
             {!user ? (
-              <Link to="/login" className="inline-flex items-center gap-2 rounded-full bg-brand-900 px-6 py-3 font-semibold text-white">
+              <Link to="/login" className="button-ticket">
                 {isArabic ? "سجل الدخول لتقديم الطلب" : "Sign in to request"}
-                <ArrowLeft className="h-4 w-4" />
               </Link>
             ) : user.role === "student" ? (
               <button
                 type="button"
                 onClick={handleAgencyRequest}
                 disabled={requestLoading || agencyRequest?.status === "pending" || agencyRequest?.status === "approved"}
-                className="inline-flex items-center gap-2 rounded-full bg-brand-900 px-6 py-3 font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60"
+                className="button-ticket"
               >
                 {requestLoading
                   ? isArabic
@@ -137,12 +128,10 @@ export const BecomeAgentPage = () => {
                       : isArabic
                         ? "طلب وكالة"
                         : "Request agency"}
-                <ArrowLeft className="h-4 w-4" />
               </button>
             ) : (
-              <Link to="/partner/dashboard" className="inline-flex items-center gap-2 rounded-full bg-brand-900 px-6 py-3 font-semibold text-white">
+              <Link to="/partner/dashboard" className="button-ticket">
                 {isArabic ? "افتح لوحة الوكيل" : "Open partner profile"}
-                <ArrowLeft className="h-4 w-4" />
               </Link>
             )}
             {siteSettings.whatsappUrl ? (
@@ -150,7 +139,7 @@ export const BecomeAgentPage = () => {
                 href={siteSettings.whatsappUrl}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex items-center gap-2 rounded-full border border-slate-200 px-6 py-3 font-semibold text-slate-700"
+                className="button-quiet"
               >
                 <MessageCircleMore className="h-4 w-4" />
                 {isArabic ? "تواصل عبر واتساب" : "Contact on WhatsApp"}
@@ -159,21 +148,19 @@ export const BecomeAgentPage = () => {
             {siteSettings.contactEmail ? (
               <a
                 href={`mailto:${siteSettings.contactEmail}`}
-                className="inline-flex items-center gap-2 rounded-full border border-slate-200 px-6 py-3 font-semibold text-slate-700"
+                className="button-quiet"
               >
                 <Mail className="h-4 w-4" />
                 {isArabic ? "راسلنا بالبريد" : "Email us"}
               </a>
             ) : null}
           </div>
-        </div>
-      </section>
+      </SkyHeader>
 
-      <section className="grid gap-4 md:grid-cols-3">
+      <section className="grid gap-x-10 gap-y-8 md:grid-cols-3">
         {benefits.map((benefit) => (
-          <article key={benefit} className="panel p-6">
-            <BadgeCheck className="h-8 w-8 text-brand-700" />
-            <p className="mt-4 text-base leading-7 text-slate-700">{benefit}</p>
+          <article key={benefit} className="border-t-2 border-brand-900 pt-5">
+            <p className="text-lg leading-9">{benefit}</p>
           </article>
         ))}
       </section>

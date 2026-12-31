@@ -19,24 +19,21 @@ export const ArticleContentSection = ({ article: rawArticle, language }: Article
   }
 
   return (
-    <section className="panel p-8">
-      <p className="text-sm font-semibold uppercase tracking-[0.3em] text-brand-700">
-        {language === "ar" ? "مقال مختصر" : "Article outline"}
-      </p>
+    <section>
       {article.articleTitle ? (
-        <h2 className="mt-3 text-2xl font-semibold" style={{ color: article.articleTitleColor || "#0f172a" }}>
+        <h2 style={{ color: article.articleTitleColor || "#0f172a" }}>
           {article.articleTitle}
         </h2>
       ) : null}
       {headings.length ? (
         <div className="mt-6 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           {headings.map((heading, index) => (
-            <div key={`${heading}-${index}`} className="rounded-3xl bg-slate-50 p-5">
+            <div key={`${heading}-${index}`} className="border-t border-slate-300 pt-4">
               <p className="text-lg font-bold leading-8" style={{ color: article.articleHeadingColor || "#0f172a" }}>
                 {heading}
               </p>
               {bodies[index] ? (
-                <div className="mt-3 space-y-3 text-sm leading-7" style={{ color: article.articleBodyColor || "#475569" }}>
+                <div className="mt-2 space-y-3 leading-8" style={{ color: article.articleBodyColor || "#475569" }}>
                   {renderRichTextLines(bodies[index])}
                 </div>
               ) : null}

@@ -645,6 +645,8 @@ const valueTranslations: Record<string, string> = {
   "Spring 2027": "ربيع 2027",
   Technology: "التكنولوجيا",
   Turkey: "تركيا",
+  Georgia: "جورجيا",
+  Malaysia: "ماليزيا",
   "United Kingdom": "المملكة المتحدة",
   "United States": "الولايات المتحدة",
 };

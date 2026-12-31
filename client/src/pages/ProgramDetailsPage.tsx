@@ -1,3 +1,4 @@
+import { SkyHeader } from "../components/site/SkyHeader";
 import { DocumentPicker } from "../components/forms/DocumentPicker";
 import { useEffect, useState, type FormEvent } from "react";
 import { Link, useLocation, useParams } from "react-router-dom";
@@ -229,13 +230,11 @@ export const ProgramDetailsPage = () => {
           )}
           noIndex
         />
-        <div className="panel p-8">
-          <p className="text-sm font-semibold uppercase tracking-[0.3em] text-brand-700">{t("programs")}</p>
-          <h1 className="mt-3 text-3xl font-semibold text-slate-900">{loadError || dt(language, "loadProgramFailed")}</h1>
-          <Link to="/programs" className="mt-6 inline-flex rounded-full bg-brand-900 px-5 py-3 text-sm font-semibold text-white">
+        <SkyHeader title={loadError || dt(language, "loadProgramFailed")}>
+          <Link to="/programs" className="button-ticket">
             {t("explorePrograms")}
           </Link>
-        </div>
+        </SkyHeader>
       </>
     );
   }
@@ -278,7 +277,7 @@ export const ProgramDetailsPage = () => {
   };
 
   return (
-    <div className="grid gap-6 xl:grid-cols-[1.08fr_0.92fr]">
+    <div className="space-y-16">
       <Seo
         title={pTitle}
         description={seoDescription}
@@ -290,58 +289,46 @@ export const ProgramDetailsPage = () => {
         ]}
         structuredData={structuredData}
       />
-      <section className="panel overflow-hidden p-0">
-        <div className="p-8">
-          <p className="text-sm font-semibold uppercase tracking-[0.3em] text-brand-700">{tv(program.degreeLevel)}</p>
-          <h1 className="mt-3 text-4xl font-semibold text-slate-900">{pTitle}</h1>
-          <p className="mt-4 text-slate-600">{pSummary}</p>
-
-          <div className="mt-8 grid gap-4 md:grid-cols-2">
-            <div className="rounded-3xl bg-slate-50 p-5">
-              <div className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-500">{t("university")}</div>
-              {program.university ? (
-                <Link to={`/universities/${program.university._id}`} className="mt-2 inline-flex font-semibold text-brand-700">
-                  {pUniversity}
-                </Link>
-              ) : (
-                <p className="mt-2 font-semibold text-slate-900">{dt(language, "unknownUniversity")}</p>
-              )}
-            </div>
-            <div className="rounded-3xl bg-slate-50 p-5">
-              <div className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-500">{t("country")}</div>
-              <p className="mt-2 font-semibold text-slate-900">{tv(program.university?.country?.name)}</p>
-            </div>
-            <div className="rounded-3xl bg-slate-50 p-5">
-              <div className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-500">{language === "ar" ? "لغة البرنامج" : "Program language"}</div>
-              <p className="mt-2 font-semibold text-slate-900">{program.language || dt(language, "notAvailable")}</p>
-            </div>
-            <div className="rounded-3xl bg-slate-50 p-5">
-              <div className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-500">{language === "ar" ? "مجالات الدراسة" : "Study fields"}</div>
-              <p className="mt-2 font-semibold text-slate-900">
-                {program.fieldsOfStudy?.length ? program.fieldsOfStudy.map((field) => tr(field)).join(language === "ar" ? "، " : ", ") : tr(program.fieldOfStudy)}
-              </p>
-            </div>
-            <div className="rounded-3xl bg-slate-50 p-5">
-              <div className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-500">{isPartnerUser ? t("partnerPrice") : t("tuition")}</div>
-              <p className="mt-2 font-semibold text-slate-900">{formatCurrency(visibleTuition)}</p>
-              {isPartnerUser && typeof program.partnerTuition === "number" && typeof program.tuition === "number" ? (
-                <p className="mt-2 text-sm text-slate-500">{t("tuition")}: {formatCurrency(program.tuition)}</p>
-              ) : null}
-            </div>
+      <SkyHeader title={pTitle} body={pSummary}>
+        <div className="tile tile-program max-w-4xl">
+          <div className="tile-main">
+            <span aria-hidden="true" className="pass-paper" />
+            <dl className="grid gap-x-8 gap-y-4 sm:grid-cols-2">
+              {[
+                [t("university"), program.university ? <Link key="u" to={`/universities/${program.university._id}`} className="underline underline-offset-4">{pUniversity}</Link> : dt(language, "unknownUniversity")],
+                [t("country"), tv(program.university?.country?.name)],
+                [language === "ar" ? "الدرجة" : "Degree", tv(program.degreeLevel)],
+                [language === "ar" ? "لغة البرنامج" : "Program language", program.language || dt(language, "notAvailable")],
+                [language === "ar" ? "مجالات الدراسة" : "Study fields", program.fieldsOfStudy?.length ? program.fieldsOfStudy.map((field) => tr(field)).join(language === "ar" ? "، " : ", ") : tr(program.fieldOfStudy)],
+              ].filter(([, value]) => value).map(([label, value]) => (
+                <div key={String(label)}><dt className="text-base text-slate-600">{label}</dt><dd className="text-lg font-bold">{value}</dd></div>
+              ))}
+            </dl>
           </div>
-
-          <div className="mt-8">
+          <div className="tile-stub">
+            <span aria-hidden="true" className="pass-paper" />
+            <div className="md:text-center">
+              <p className="text-base text-slate-600">{isPartnerUser ? t("partnerPrice") : t("tuition")}</p>
+              <p className="ticket-font whitespace-nowrap text-2xl font-bold tabular-nums">{formatCurrency(visibleTuition)}</p>
+              {isPartnerUser && typeof program.partnerTuition === "number" && typeof program.tuition === "number" ? <p className="text-sm text-slate-600">{t("tuition")}: {formatCurrency(program.tuition)}</p> : null}
+            </div>
+            <a href="#program-application" className="button-ticket shrink-0">{language === "ar" ? "التقديم الآن" : "Apply now"}</a>
+          </div>
+        </div>
+      </SkyHeader>
+      <section>
+          <div>
             {user?.role === "student" ? (
               <div className="mb-6">
-                <button type="button" onClick={handleFavorite} disabled={favoriteLoading} className="rounded-full border border-slate-200 px-5 py-3 text-sm font-semibold text-slate-700">
+                <button type="button" onClick={handleFavorite} disabled={favoriteLoading} className="button-quiet">
                   {favoriteLoading ? (language === "ar" ? "جارٍ الحفظ..." : "Saving...") : language === "ar" ? "أضف إلى المفضلة" : "Add to Favorites"}
                 </button>
                 {favoriteMessage ? <p className="mt-3 text-sm text-slate-500">{favoriteMessage}</p> : null}
               </div>
             ) : null}
-            <h2 className="text-xl font-semibold text-slate-900">{t("requirements")}</h2>
+            <h2>{t("requirements")}</h2>
             {program.requirements?.length ? (
-              <ul className="mt-4 list-disc space-y-2 pl-5 text-slate-600">
+              <ul className="mt-4 list-disc space-y-2 ps-5 text-lg leading-8 text-slate-700">
                 {program.requirements.map((item) => (
                   <li key={item}>{tr(tv(item))}</li>
                 ))}
@@ -350,23 +337,22 @@ export const ProgramDetailsPage = () => {
               <p className="mt-4 text-slate-500">{dt(language, "notAvailable")}</p>
             )}
           </div>
-        </div>
       </section>
 
       {/* PRD 21: careers, where else the program is taught, and related programs. */}
       {program.careerOpportunities?.length || program.offeredAt?.length || program.relatedPrograms?.length ? (
-        <section className="grid gap-4 lg:grid-cols-3">
+        <section className="grid gap-10 lg:grid-cols-3">
           {program.careerOpportunities?.length ? (
-            <div className="panel p-6">
-              <h2 className="text-xl font-semibold text-slate-900">{language === "ar" ? "مجالات العمل بعد التخرج" : "Career opportunities"}</h2>
+            <div className="border-t-2 border-brand-900 pt-5">
+              <h2 className="!text-2xl">{language === "ar" ? "مجالات العمل بعد التخرج" : "Career opportunities"}</h2>
               <ul className="mt-4 list-disc space-y-2 ps-5 text-slate-600">
                 {program.careerOpportunities.map((item) => <li key={item}>{tr(item)}</li>)}
               </ul>
             </div>
           ) : null}
           {program.offeredAt?.length ? (
-            <div className="panel p-6">
-              <h2 className="text-xl font-semibold text-slate-900">{language === "ar" ? "جامعات أخرى تقدّم البرنامج" : "Also offered at"}</h2>
+            <div className="border-t-2 border-brand-900 pt-5">
+              <h2 className="!text-2xl">{language === "ar" ? "جامعات أخرى تقدّم البرنامج" : "Also offered at"}</h2>
               <ul className="mt-4 space-y-2 text-slate-600">
                 {program.offeredAt.map((item) => (
                   <li key={item._id}>
@@ -378,8 +364,8 @@ export const ProgramDetailsPage = () => {
             </div>
           ) : null}
           {program.relatedPrograms?.length ? (
-            <div className="panel p-6">
-              <h2 className="text-xl font-semibold text-slate-900">{language === "ar" ? "برامج ذات صلة" : "Related programs"}</h2>
+            <div className="border-t-2 border-brand-900 pt-5">
+              <h2 className="!text-2xl">{language === "ar" ? "برامج ذات صلة" : "Related programs"}</h2>
               <ul className="mt-4 space-y-2 text-slate-600">
                 {program.relatedPrograms.map((item) => (
                   <li key={item._id}>
@@ -394,9 +380,8 @@ export const ProgramDetailsPage = () => {
       ) : null}
 
 
-      <section id="program-application" className="panel scroll-mt-32 p-8">
-        <p className="text-sm font-semibold uppercase tracking-[0.3em] text-brand-700">{dt(language, "submitUniversityApplication")}</p>
-        <h2 className="mt-3 text-3xl font-semibold text-slate-900">{dt(language, "applicationFormTitle")}</h2>
+      <section id="program-application" className="max-w-4xl scroll-mt-28">
+        <h2>{dt(language, "applicationFormTitle")}</h2>
         <p className="mt-3 text-sm leading-6 text-slate-500">{dt(language, "applicationFormSubtitle")}</p>
 
         {message ? <div className="mt-6 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700">{message}</div> : null}
@@ -492,7 +477,7 @@ export const ProgramDetailsPage = () => {
           <button
             type="submit"
             disabled={submitting || user?.role !== "student"}
-            className="rounded-full bg-brand-900 px-6 py-3 font-semibold text-white disabled:cursor-not-allowed disabled:bg-slate-300"
+            className="button-ticket !min-h-14 !px-9"
           >
             {submitting ? dt(language, "applyingNow") : dt(language, "saveAndApply")}
           </button>

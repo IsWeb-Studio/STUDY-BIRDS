@@ -1,4 +1,4 @@
-﻿import { ArrowUpRight, GraduationCap, Languages, School } from "lucide-react";
+﻿import { School } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import type { Program } from "../../types";
@@ -22,41 +22,38 @@ export const ProgramCard = ({ program }: { program: Program }) => {
   const degree = PROGRAM_DEGREE_LEVELS.find((option) => option.value === program.degreeLevel);
   const programLanguage = findProgramLanguage(program.language || "");
 
+  const facts = [
+    degree ? t(degree.translationKey) : tv(program.degreeLevel),
+    program.language ? (programLanguage ? (language === "ar" ? programLanguage.ar : programLanguage.en) : program.language) : "",
+    program.fieldOfStudy ? tv(program.fieldOfStudy) : "",
+  ].filter(Boolean);
+
   return (
-    <article className="program-list-card rounded-2xl border border-slate-200 bg-white shadow-sm transition hover:border-brand-300 hover:shadow-md">
-      <div className="program-list-card-content p-5 sm:p-6">
-        <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 rounded-lg bg-brand-50 px-2.5 py-1 text-xs font-medium text-brand-700">
-              <GraduationCap className="h-3.5 w-3.5" />{degree ? t(degree.translationKey) : tv(program.degreeLevel)}
-            </span>
-            {program.language && <span className="inline-flex items-center gap-1.5 rounded-lg bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-600">
-              <Languages className="h-3.5 w-3.5" />{programLanguage ? (language === "ar" ? programLanguage.ar : programLanguage.en) : program.language}
-            </span>}
-            {program.featured && <span className="rounded-lg border border-brand-100 px-2.5 py-1 text-xs font-medium text-brand-700">{language === "ar" ? "مميز" : "Featured"}</span>}
+    <article className="tile tile-program">
+      <div className="tile-main">
+        <span aria-hidden="true" className="pass-paper" />
+        <div className="flex items-start gap-4">
+          {universityLogo && failedLogo !== universityLogo ? (
+            <img src={universityLogo} alt="" loading="lazy" width={64} height={64} onError={() => setFailedLogo(universityLogo)} className="h-16 w-16 shrink-0 rounded-xl object-contain" />
+          ) : <span className="hidden h-16 w-16 shrink-0 place-items-center rounded-xl bg-brand-50 text-brand-700 sm:grid"><School className="h-7 w-7" /></span>}
+          <div className="min-w-0">
+            <h3 className="break-words text-xl font-bold leading-8">
+              <Link to={`/programs/${program._id}`} className="underline-offset-4 hover:underline">{programTitle(language, program, tr)}</Link>
+              {program.featured ? <span className="ms-3 inline-block rounded-full bg-accent-100 px-3 text-sm font-bold text-brand-900">{language === "ar" ? "مميز" : "Featured"}</span> : null}
+            </h3>
+            <p className="mt-1 text-base leading-7">{[universityName(language, program.university, tr), tv(program.university?.country?.name)].filter(Boolean).join(language === "ar" ? "، " : ", ")}</p>
+            <p className="mt-1 text-base leading-7 text-slate-600">{facts.join(language === "ar" ? "، " : ", ")}</p>
           </div>
-          <h3 className="mt-3 break-words text-lg font-bold leading-7 text-slate-900">
-            <Link to={`/programs/${program._id}`} className="transition hover:text-brand-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-300">{programTitle(language, program, tr)}</Link>
-          </h3>
-          <p className="mt-2 flex flex-wrap items-center gap-2 text-sm text-slate-500">
-            {universityLogo && failedLogo !== universityLogo ? (
-              <img src={universityLogo} alt="" loading="lazy" width={48} height={48} onError={() => setFailedLogo(universityLogo)} className="h-12 w-12 shrink-0 rounded-md object-contain" />
-            ) : <School className="h-4 w-4 shrink-0 text-brand-500" />}
-            <span>{universityName(language, program.university, tr)}</span>
-            {program.university?.country?.name && <><span aria-hidden="true" className="h-1 w-1 rounded-full bg-slate-300" /><span>{tv(program.university.country.name)}</span></>}
-          </p>
-          {program.fieldOfStudy && <p className="mt-2 text-xs text-slate-400">{tv(program.fieldOfStudy)}</p>}
         </div>
-        <div className="program-list-card-pricing flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <p className="text-xs font-medium text-slate-500">{isPartnerUser ? t("partnerPrice") : t("tuition")}</p>
-            {hasPartnerDiscount && <p className="mt-1 text-xs text-slate-400 line-through">{formatCurrency(program.tuition)}</p>}
-            <p className="mt-1 whitespace-nowrap text-xl font-bold tabular-nums text-brand-700">{formatCurrency(visibleTuition)}</p>
-          </div>
-          <Link to={`/programs/${program._id}#program-application`} className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-brand-900 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-300 focus-visible:ring-offset-2">
-            {language === "ar" ? "التقديم الآن" : "Apply now"}<ArrowUpRight className="h-4 w-4 rtl:-scale-x-100" />
-          </Link>
+      </div>
+      <div className="tile-stub">
+        <span aria-hidden="true" className="pass-paper" />
+        <div className="md:text-center">
+          <p className="text-sm text-slate-600">{isPartnerUser ? t("partnerPrice") : t("tuition")}</p>
+          {hasPartnerDiscount && <p className="text-sm text-slate-600 line-through">{formatCurrency(program.tuition)}</p>}
+          <p className="ticket-font whitespace-nowrap text-2xl font-bold tabular-nums">{formatCurrency(visibleTuition)}</p>
         </div>
+        <Link to={`/programs/${program._id}#program-application`} className="button-ticket shrink-0">{language === "ar" ? "التقديم الآن" : "Apply now"}</Link>
       </div>
     </article>
   );
