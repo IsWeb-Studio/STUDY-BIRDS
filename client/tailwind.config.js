@@ -3,6 +3,9 @@ export default {
   content: ["./index.html", "./src/**/*.{ts,tsx}"],
   theme: {
     extend: {
+      fontFamily: {
+        display: ["Alexandria", "Tahoma", "Segoe UI", "sans-serif"],
+      },
       colors: {
         brand: {
           50: "#eef2fb",

@@ -223,7 +223,7 @@ export const HomePage = () => {
   const homepageServices = visibleServices.length ? visibleServices : fallbackServices;
 
   return (
-    <div className="space-y-16">
+    <>
       <Seo
         title={seoText(language, "Study Abroad Platform", "منصة الدراسة بالخارج")}
         description={normalizedHomeDescription}
@@ -240,6 +240,7 @@ export const HomePage = () => {
 
       <HeroSection />
 
+      <div className="container-shell space-y-16 py-12">
       {contentLoading ? (
         <div aria-busy="true">
           <LoadingSpinner />
@@ -774,7 +775,8 @@ export const HomePage = () => {
           </Link>
         </div>
       </motion.section>
-    </div>
+      </div>
+    </>
   );
 };
 

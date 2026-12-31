@@ -346,6 +346,155 @@ textarea {
   }
 }
 
+/* ---------- Boarding pass (home hero) ---------- */
+
+/* sticky breaks under an ancestor with overflow:hidden; clip keeps it working. */
+.scene-clip {
+  overflow-x: clip;
+}
+
+/* CSS keyframes rather than a JS loop: browsers pause them in background tabs. */
+@keyframes cloud-drift {
+  from {
+    transform: translate3d(0, 0, 0) scale(1.08);
+  }
+  to {
+    transform: translate3d(-3%, 0, 0) scale(1.08);
+  }
+}
+
+.cloud-drift {
+  animation: cloud-drift 90s ease-in-out infinite alternate;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cloud-drift {
+    animation: none;
+  }
+}
+
+.ticket-font {
+  font-family: "Alexandria", Tahoma, "Segoe UI", sans-serif;
+}
+
+/* Dotted route line between "from" and "to". */
+.ticket-route-dots {
+  background-image: radial-gradient(circle, #cbd5e1 1.4px, transparent 1.4px);
+  background-size: 9px 9px;
+  background-repeat: repeat-x;
+  background-position: center;
+}
+
+/* Decorative barcode: deterministic bar widths, no image needed. */
+.ticket-barcode {
+  background-image: repeating-linear-gradient(
+    90deg,
+    #0a1931 0 2px,
+    transparent 2px 4px,
+    #0a1931 4px 7px,
+    transparent 7px 9px,
+    #0a1931 9px 10px,
+    transparent 10px 13px,
+    #0a1931 13px 17px,
+    transparent 17px 18px,
+    #0a1931 18px 20px,
+    transparent 20px 24px
+  );
+}
+
+/* Torn-paper edge for the stub after it is cut. */
+.ticket-torn-end {
+  -webkit-mask-image: linear-gradient(#000, #000),
+    conic-gradient(from -45deg at right 5px center, #000 90deg, transparent 0);
+  mask-image: linear-gradient(#000, #000),
+    conic-gradient(from -45deg at right 5px center, #000 90deg, transparent 0);
+  -webkit-mask-size: calc(100% - 7px) 100%, 10px 10px;
+  mask-size: calc(100% - 7px) 100%, 10px 10px;
+  -webkit-mask-position: left center, right center;
+  mask-position: left center, right center;
+  -webkit-mask-repeat: no-repeat, repeat-y;
+  mask-repeat: no-repeat, repeat-y;
+}
+
+.ticket-torn-start {
+  -webkit-mask-image: linear-gradient(#000, #000),
+    conic-gradient(from 135deg at left 5px center, #000 90deg, transparent 0);
+  mask-image: linear-gradient(#000, #000),
+    conic-gradient(from 135deg at left 5px center, #000 90deg, transparent 0);
+  -webkit-mask-size: calc(100% - 7px) 100%, 10px 10px;
+  mask-size: calc(100% - 7px) 100%, 10px 10px;
+  -webkit-mask-position: right center, left center;
+  mask-position: right center, left center;
+  -webkit-mask-repeat: no-repeat, repeat-y;
+  mask-repeat: no-repeat, repeat-y;
+}
+
+/* Vertical variant used by the stacked mobile ticket. */
+.ticket-torn-top {
+  -webkit-mask-image: linear-gradient(#000, #000),
+    conic-gradient(from -135deg at center top 5px, #000 90deg, transparent 0);
+  mask-image: linear-gradient(#000, #000),
+    conic-gradient(from -135deg at center top 5px, #000 90deg, transparent 0);
+  -webkit-mask-size: 100% calc(100% - 7px), 10px 10px;
+  mask-size: 100% calc(100% - 7px), 10px 10px;
+  -webkit-mask-position: center bottom, center top;
+  mask-position: center bottom, center top;
+  -webkit-mask-repeat: no-repeat, repeat-x;
+  mask-repeat: no-repeat, repeat-x;
+}
+
+/* Two half-circle notches punched out of the card at the perforation. */
+.ticket-notched {
+  --notch-r: 11px;
+  --notch-x: 190px;
+  --notch-y: calc(100% - 92px);
+  -webkit-mask-composite: source-in;
+  mask-composite: intersect;
+}
+
+/* Phone: the pass is stacked, so the notches sit on the left and right edges. */
+.ticket-notched {
+  -webkit-mask-image: radial-gradient(circle var(--notch-r) at 0 var(--notch-y), transparent 99%, #000 100%),
+    radial-gradient(circle var(--notch-r) at 100% var(--notch-y), transparent 99%, #000 100%);
+  mask-image: radial-gradient(circle var(--notch-r) at 0 var(--notch-y), transparent 99%, #000 100%),
+    radial-gradient(circle var(--notch-r) at 100% var(--notch-y), transparent 99%, #000 100%);
+}
+
+@media (min-width: 640px) {
+  .ticket-notched {
+    -webkit-mask-image: radial-gradient(circle var(--notch-r) at var(--notch-x) 0, transparent 99%, #000 100%),
+      radial-gradient(circle var(--notch-r) at var(--notch-x) 100%, transparent 99%, #000 100%);
+    mask-image: radial-gradient(circle var(--notch-r) at var(--notch-x) 0, transparent 99%, #000 100%),
+      radial-gradient(circle var(--notch-r) at var(--notch-x) 100%, transparent 99%, #000 100%);
+  }
+}
+
+/* Perforation: horizontal when stacked, vertical once the stub sits beside the pass. */
+.ticket-perforation {
+  background-image: linear-gradient(90deg, #cbd5e1 0 6px, transparent 6px 12px);
+  background-size: 12px 1.5px;
+  background-repeat: repeat-x;
+  background-position: center;
+}
+
+@media (min-width: 640px) {
+  .ticket-perforation {
+    background-image: linear-gradient(180deg, #cbd5e1 0 6px, transparent 6px 12px);
+    background-size: 1.5px 12px;
+    background-repeat: repeat-y;
+  }
+}
+
+/* iOS zooms any field under 16px; the pass keeps everything at or above it. */
+.ticket-field {
+  font-size: 16px;
+  min-height: 44px;
+}
+
+.fogged-scene {
+  touch-action: pan-y;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .dashboard-workspace *, .dashboard-workspace *::before, .dashboard-workspace *::after {
     scroll-behavior: auto;

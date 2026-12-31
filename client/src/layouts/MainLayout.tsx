@@ -1,13 +1,21 @@
-import { Outlet } from "react-router-dom";
+import { Outlet, useLocation } from "react-router-dom";
 import { Footer } from "../components/Footer";
 import { Navbar } from "../components/Navbar";
 
-export const MainLayout = () => (
-  <div className="min-h-screen bg-slate-50">
-    <Navbar />
-    <main className="container-shell py-8">
-      <Outlet />
-    </main>
-    <Footer />
-  </div>
-);
+/** The home hero and the login glass run edge to edge and manage their own padding. */
+const FULL_BLEED_ROUTES = ["/", "/login"];
+
+export const MainLayout = () => {
+  const { pathname } = useLocation();
+  const fullBleed = FULL_BLEED_ROUTES.includes(pathname);
+
+  return (
+    <div className="min-h-screen bg-slate-50">
+      <Navbar />
+      <main className={fullBleed ? "" : "container-shell py-8"}>
+        <Outlet />
+      </main>
+      <Footer />
+    </div>
+  );
+};

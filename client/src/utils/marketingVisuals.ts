@@ -3,7 +3,6 @@ import { getApiAssetUrl } from "../lib/api";
 const photoUrl = (id: string, width = 900) =>
   `https://images.unsplash.com/${id}?auto=format&fit=crop&w=${width}&q=82`;
 
-export const studentHeroImage = photoUrl("photo-1522202176988-66273c2fd55f", 1200);
 export const campusFallbackImage = photoUrl("photo-1523050854058-8df90110c9f1", 900);
 export const advisorDeskImage = photoUrl("photo-1523240795612-9a054b0db644", 900);
 export const documentPrepImage = photoUrl("photo-1450101499163-c8848c66ca85", 900);

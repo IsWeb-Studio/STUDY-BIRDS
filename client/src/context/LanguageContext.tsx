@@ -55,18 +55,11 @@ type TranslationKey =
   | "flyBeyondBorders"
   | "forgotPassword"
   | "gpa"
-  | "heroSubtitle"
   | "heroTitle"
-  | "heroStep1"
-  | "heroStep2"
-  | "heroStep3"
-  | "heroStep4"
   | "heroStatAdmissionsTitle"
   | "heroStatAdmissionsBody"
   | "heroStatWorkspaceTitle"
   | "heroStatWorkspaceBody"
-  | "heroPlanningCaption"
-  | "heroDocumentsCaption"
   | "howItWorks"
   | "intake"
   | "intakeFall2026"
@@ -188,7 +181,28 @@ type TranslationKey =
   | "supportHoursLabel"
   | "universitiesTitle"
   | "footerBody"
-  | "welcomeBack";
+  | "welcomeBack"
+  // Boarding pass hero
+  | "heroTicketTitle"
+  | "heroTicketTear"
+  | "heroTicketSwitch"
+  | "heroTicketSwitchBody"
+  | "ticketBoardingPass"
+  | "ticketFrom"
+  | "ticketToEmpty"
+  | "ticketDestination"
+  | "ticketSubject"
+  | "ticketSubjectPlaceholder"
+  | "ticketBudget"
+  | "ticketBudgetAny"
+  | "ticketBudgetUpTo"
+  | "ticketSeat"
+  | "ticketSeatYours"
+  | "ticketShowPrograms"
+  // Fogged glass login
+  | "loginGlassWelcome"
+  | "loginGlassWrongPassword"
+  | "loginGlassCleared";
 
 const translations: Record<Language, Record<TranslationKey, string>> = {
   en: {
@@ -242,19 +256,11 @@ const translations: Record<Language, Record<TranslationKey, string>> = {
     flyBeyondBorders: "Study Abroad Starts Here",
     forgotPassword: "Forgot password",
     gpa: "GPA",
-    heroSubtitle:
-      "COVEY helps you discover universities, compare tuition and programs, and move from inquiry to application in one clear place.",
     heroTitle: "Plan your study abroad journey with COVEY",
-    heroStep1: "Choose the right country and university",
-    heroStep2: "Compare programs, tuition, and intakes",
-    heroStep3: "Prepare your profile and required documents",
-    heroStep4: "Apply and follow every update",
     heroStatAdmissionsTitle: "Clearer admissions",
     heroStatAdmissionsBody: "Structured guidance, easier follow-up, and a smoother path to applying.",
     heroStatWorkspaceTitle: "One student space",
     heroStatWorkspaceBody: "Programs, documents, applications, and updates organized together.",
-    heroPlanningCaption: "A clearer planning stage",
-    heroDocumentsCaption: "Documents prepared with ease",
     howItWorks: "How COVEY works",
     intake: "Intake",
     intakeFall2026: "Fall 2026",
@@ -386,6 +392,25 @@ const translations: Record<Language, Record<TranslationKey, string>> = {
     footerBody:
       "COVEY helps students explore countries, compare universities and programs, and stay organized through every step of the study abroad process.",
     welcomeBack: "Welcome back to COVEY",
+    heroTicketTitle: "Your ticket is ready. Just fill it in",
+    heroTicketTear: "Now tear the stub",
+    heroTicketSwitch: "Or change the destination",
+    heroTicketSwitchBody: "Each ticket opens that country's programs.",
+    ticketBoardingPass: "Boarding pass",
+    ticketFrom: "Home",
+    ticketToEmpty: "Anywhere",
+    ticketDestination: "Destination",
+    ticketSubject: "Subject",
+    ticketSubjectPlaceholder: "Any subject",
+    ticketBudget: "Budget",
+    ticketBudgetAny: "Any tuition",
+    ticketBudgetUpTo: "Up to",
+    ticketSeat: "Seat",
+    ticketSeatYours: "Yours",
+    ticketShowPrograms: "Show programs",
+    loginGlassWelcome: "Welcome back",
+    loginGlassWrongPassword: "That password isn't right. Try again",
+    loginGlassCleared: "Now it's clear",
   },
   ar: {
     about: "من نحن",
@@ -438,19 +463,11 @@ const translations: Record<Language, Record<TranslationKey, string>> = {
     flyBeyondBorders: "الدراسة بالخارج تبدأ من هنا",
     forgotPassword: "نسيت كلمة المرور",
     gpa: "المعدل الدراسي",
-    heroSubtitle:
-      "تساعدك COVEY على اختيار الدولة المناسبة، ومقارنة الجامعات والبرامج، وتنظيم التقديم خطوة بخطوة من مكان واحد.",
     heroTitle: "ابدأ رحلتك الدراسية مع COVEY",
-    heroStep1: "اختر الدولة والجامعة المناسبة",
-    heroStep2: "قارن بين البرامج والرسوم ومواعيد الدراسة",
-    heroStep3: "جهّز ملفك ومستنداتك المطلوبة",
-    heroStep4: "قدّم وتابع كل تحديث بسهولة",
     heroStatAdmissionsTitle: "قبول أوضح",
     heroStatAdmissionsBody: "خطوات مرتبة، متابعة أسهل، ومسار أكثر وضوحًا حتى التقديم.",
     heroStatWorkspaceTitle: "ملف واحد للطالب",
     heroStatWorkspaceBody: "البرامج والمستندات والطلبات والتحديثات كلها في مكان واحد.",
-    heroPlanningCaption: "تخطيط أوضح قبل التقديم",
-    heroDocumentsCaption: "تجهيز المستندات بسهولة",
     howItWorks: "كيف تعمل COVEY",
     intake: "موعد الدراسة",
     intakeFall2026: "خريف 2026",
@@ -580,6 +597,25 @@ const translations: Record<Language, Record<TranslationKey, string>> = {
     footerBody:
       "تساعد COVEY الطلاب على استكشاف الدول، ومقارنة الجامعات والبرامج، وتنظيم رحلة الدراسة بالخارج من البداية حتى التقديم.",
     welcomeBack: "مرحبًا بعودتك إلى COVEY",
+    heroTicketTitle: "تذكرتك جاهزة، بس عبّيها",
+    heroTicketTear: "وقصّ الكعب",
+    heroTicketSwitch: "أو غيّر الوجهة",
+    heroTicketSwitchBody: "كل تذكرة بتفتح جامعات بلدها.",
+    ticketBoardingPass: "بطاقة صعود",
+    ticketFrom: "بيتك",
+    ticketToEmpty: "وجهتك",
+    ticketDestination: "الوجهة",
+    ticketSubject: "التخصص",
+    ticketSubjectPlaceholder: "أي تخصص",
+    ticketBudget: "الميزانية",
+    ticketBudgetAny: "أي رسوم",
+    ticketBudgetUpTo: "حتى",
+    ticketSeat: "المقعد",
+    ticketSeatYours: "باسمك",
+    ticketShowPrograms: "اعرض البرامج",
+    loginGlassWelcome: "أهلًا برجعتك",
+    loginGlassWrongPassword: "كلمة السر مش مزبوطة، جرّب كمان مرة",
+    loginGlassCleared: "هيك بتصير الصورة أوضح",
   },
 };
 
