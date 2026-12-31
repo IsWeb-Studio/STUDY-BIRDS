@@ -1,3 +1,4 @@
+import { api } from "../../lib/api";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -29,6 +30,14 @@ export const RegisterPage = () => {
   const referralCode = searchParams.get("ref") || undefined;
   const { register: registerUser, googleLogin, user } = useAuth();
   const { t, language } = useLanguage();
+  const [pending, setPending] = useState<{ values: RegisterValues; id: string } | null>(null);
+  const [code, setCode] = useState('');
+  const [resend, setResend] = useState(0);
+  useEffect(() => {
+    if (!resend) return;
+    const timer = window.setTimeout(() => setResend(value => Math.max(0, value - 1)), 1000);
+    return () => window.clearTimeout(timer);
+  }, [resend]);
   const [formError, setFormError] = useState("");
   const [googleSubmitting, setGoogleSubmitting] = useState(false);
   const [pendingGoogle, setPendingGoogle] = useState<string | null>(null);
@@ -55,12 +64,17 @@ export const RegisterPage = () => {
     }
   }, [navigate, user]);
 
-  const onSubmit = async (values: RegisterValues) => {
+  const onSubmit = async (values: RegisterValues, resendOnly = false) => {
     setFormError("");
     try {
-      const user = await registerUser({ ...values, referralCode });
+      const user = await registerUser({ ...values, referralCode, ...(pending ? { registrationId: pending.id, ...(!resendOnly ? { registrationCode: code } : {}) } : {}) });
       navigate(getHomeRouteForRole(user.role, user.permissions));
     } catch (error) {
+      if (isAxiosError(error) && error.response?.status === 428 && error.response.data?.requiresRegistrationVerification) {
+        setPending({ values, id: error.response.data.registrationId });
+        setCode(''); setResend(60);
+        return;
+      }
       setFormError(getErrorMessage(error, t("authFailed")));
     }
   };
@@ -103,20 +117,31 @@ export const RegisterPage = () => {
         noIndex
       />
       <h1 className="text-3xl font-semibold text-slate-900">{t("createAccount")}</h1>
-      <form onSubmit={handleSubmit(onSubmit)} className="mt-8 space-y-5">
+      <form onSubmit={handleSubmit(values => onSubmit(pending?.values || values))} className="mt-8 space-y-5">
         {formError ? (
           <div className="rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
             {formError}
           </div>
         ) : null}
+        <fieldset disabled={Boolean(pending)} className="space-y-5">
         <FormInput label={t("name")} {...register("name")} error={errors.name?.message} />
         <FormInput label={t("email")} type="email" {...register("email")} error={errors.email?.message} />
         <div>
           <FormInput label={t("password")} type="password" autoComplete="new-password" {...register("password")} error={errors.password?.message} />
           <PasswordStrengthBar value={passwordValue} language={language} />
         </div>
-        <button type="submit" disabled={isSubmitting} className="w-full rounded-full bg-brand-900 px-5 py-3 font-semibold text-white">
-          {isSubmitting ? t("creatingAccount") : t("register")}
+        </fieldset>
+        {pending && <div className="space-y-3" role="status">
+          <p>{language === 'ar' ? `أرسلنا رمزًا إلى ${pending.values.email}. لم يتم إنشاء حسابك بعد. أدخل الرمز لإتمام التسجيل.` : `We sent a code to ${pending.values.email}. No account has been created yet. Enter the code to finish signup.`}</p>
+          <FormInput label={language === 'ar' ? 'رمز التأكيد' : 'Verification code'} inputMode="numeric" autoComplete="one-time-code" maxLength={6} required pattern="[0-9]{6}" value={code} onChange={event => setCode(event.target.value.replace(/\D/g, ''))} />
+          <button type="button" disabled={isSubmitting || resend > 0} onClick={() => void onSubmit(pending.values, true)}>{resend > 0 ? `${language === 'ar' ? 'إعادة الإرسال بعد' : 'Resend in'} ${resend}s` : (language === 'ar' ? 'إعادة إرسال الرمز' : 'Resend code')}</button>
+          <button type="button" disabled={isSubmitting} className="ms-4" onClick={() => {
+            void api.post('/auth/register-web/cancel', { registrationId: pending.id }).catch(() => {});
+            setPending(null); setCode(''); setFormError('');
+          }}>{language === 'ar' ? 'إلغاء التسجيل' : 'Cancel signup'}</button>
+        </div>}
+        <button type="submit" disabled={isSubmitting || Boolean(pending && !/^\d{6}$/.test(code))} className="w-full rounded-full bg-brand-900 px-5 py-3 font-semibold text-white">
+          {isSubmitting ? t("creatingAccount") : pending ? (language === "ar" ? "تأكيد وإنشاء الحساب" : "Verify and create account") : t("register")}
         </button>
       </form>
 

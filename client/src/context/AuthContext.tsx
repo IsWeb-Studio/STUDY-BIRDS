@@ -16,7 +16,7 @@ interface AuthContextValue {
   acceptIdentity: (response: { token: string; user: User }) => Promise<User>;
   googleLogin: (credential: string, emailCode?: string, referralCode?: string) => Promise<User>;
   emailOtpLogin: (email: string, code: string) => Promise<User>;
-  register: (payload: { name: string; email: string; password: string; referralCode?: string }) => Promise<User>;
+  register: (payload: { name: string; email: string; password: string; referralCode?: string; registrationId?: string; registrationCode?: string }) => Promise<User>;
   logout: () => void;
   refreshSession: () => Promise<void>;
   sessionUnverified: boolean;
@@ -112,7 +112,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const login = (email: string, password: string, twoFactorCode?: string) => authenticate(() => authService.login({ email, password, twoFactorCode }));
   const googleLogin = (credential: string, emailCode?: string, referralCode?: string) => authenticate(() => authService.googleLogin({ credential, emailCode, referralCode }));
   const emailOtpLogin = (email: string, code: string) => authenticate(() => authService.verifyEmailOtp(email, code));
-  const register = (payload: { name: string; email: string; password: string; referralCode?: string }) => authenticate(() => authService.register(payload));
+  const register = (payload: { name: string; email: string; password: string; referralCode?: string; registrationId?: string; registrationCode?: string }) => authenticate(() => authService.register(payload));
   const acceptIdentity = (response: { token: string; user: User }) => accept(response, beginSession());
   const logout = () => {
     cleanupSession();

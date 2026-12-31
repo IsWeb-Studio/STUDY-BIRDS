@@ -72,14 +72,22 @@ const register = asyncHandler(async (req, res) => {
     throw new Error('تأكيد البريد غير متاح حاليًا. حاول إنشاء الحساب لاحقًا.');
   }
 
+  if (req.registrationEmailRequired) {
+    const confirmed = await require('../utils/webRegistration').verifyWebRegistration(req, res, {
+      provider: 'local', name: name.trim(), email: normalizedEmail, password, role,
+      referralCode: typeof req.body.referralCode === 'string' ? req.body.referralCode.trim() : '',
+    });
+    if (!confirmed) return;
+  }
+
   const user = await User.create({
     name: String(name || "").trim(),
     email: normalizedEmail,
     password,
     role,
     authProvider: "local",
-    registrationPending: req.registrationEmailRequired === true,
-    emailVerified: false,
+    registrationPending: false,
+    emailVerified: req.registrationEmailRequired === true,
   });
 
   if (role === "student") await ensureStudentProfile(user._id);
@@ -173,14 +181,22 @@ const googleLogin = asyncHandler(async (req, res) => {
     const claimed = await User.findOne({ email: normalizedEmail });
 
     if (!claimed) {
+      if (req.registrationEmailRequired) {
+        if (emailCode != null) req.body.registrationCode = emailCode;
+        const confirmed = await require('../utils/webRegistration').verifyWebRegistration(req, res, {
+          provider: 'google', email: normalizedEmail, googleId: payload.sub,
+          name: payload.name || normalizedEmail.split('@')[0],
+        });
+        if (!confirmed) return;
+      }
       createdNow = true;
       user = await User.create({
         name: payload.name || normalizedEmail.split("@")[0],
         email: normalizedEmail,
         googleId: payload.sub,
         authProvider: "google",
-        emailVerified: false,
-        registrationPending: req.registrationEmailRequired === true,
+        emailVerified: req.registrationEmailRequired === true,
+        registrationPending: false,
         avatar: payload.picture,
         role: "student",
       });

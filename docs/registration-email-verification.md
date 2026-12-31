@@ -1,43 +1,37 @@
-# Email verification at signup only
+# Website registration email confirmation
 
-The GitHub main branch was reviewed before implementation. `app/` is the active
-Flutter source (previously 1.0.13+14), and both app CI/build workflows target it.
-`study_birds_app-main/` contains Android build/cache remnants, not another
-complete Flutter application. No other remote branches or version tags were
-advertised during the review. The app source remains exactly at its reviewed version 1.0.13+14.
+Website scope only. The Flutter app source and its existing `/auth/register`
+and `/auth/google` mobile behavior remain unchanged.
 
-The dedicated website endpoints `/auth/register-web` and `/auth/google-web` explicitly mark new website accounts with
-`registrationPending: true`. The field defaults to false: existing accounts are
-not retroactively gated because their `emailVerified` flag is false. No migration
-changes their verification state. Normal password login does not request an
-email code, and existing optional two-factor authentication remains independent.
+`POST /auth/register-web` validates the registration payload, then sends an email
+code and responds with HTTP 428, `requiresRegistrationVerification`, and a random
+`registrationId`. It returns no user or tokens and sets no session cookie.
+There is no User, StudentProfile, referral, or Session until confirmation.
 
-The backend restricts a pending account's session to reading its own auth state,
-requesting/confirming email verification, and logout. Refreshing a session or
-logging in again does not grant business access. On successful confirmation,
-`emailVerified` becomes true and `registrationPending` becomes false. The existing
-code service retains expiry, attempt limits, one-use consumption, resend limits,
-and separate mobile/web sender selection. No real test emails were sent.
+The browser retains form values only in component memory. It submits the same
+payload plus `registrationId` and `registrationCode` to the same endpoint. Only
+a correct, unexpired code creates a verified user and its login session. Wrong
+codes, abandoned registration, or email delivery errors never create a user.
+`POST /auth/register-web/cancel` deletes the challenge by its random ID.
 
-The website redirects only pending registrations to
-`/account/verify-registration`, sends the code, allows retries, and refreshes the
-server-confirmed session before proceeding. New website Google registration now exposes
-the existing email challenge on the registration page. Existing Google accounts
-keep their normal sign-in flow. Apple accounts already verified by their identity
-provider keep their existing behavior.
+Challenges use a separate `PendingWebRegistration` TTL collection. They expire
+after 10 minutes; the database TTL monitor removes expired rows asynchronously.
+Application checks enforce expiry immediately. Codes are HMAC digests with a
+five-attempt maximum and one-minute resend cooldown. Payloads are bound to the
+challenge with an HMAC; passwords are not stored in pending records. Consumption
+is atomic, preventing duplicate creation from concurrent confirmations.
 
-The user subsequently scoped the change to the website only. All Flutter source,
-app tests, and version files were restored to the reviewed GitHub baseline. The
-mobile endpoints `/auth/register` and `/auth/google` keep their original behavior.
-The browser uses the dedicated web endpoints; their verification policy cannot
-be disabled by a client-supplied header or JSON field. No mobile build or binary
-is being distributed. Shared account verification services remain available to
-both clients as before.
+The dedicated website Google endpoint follows the same pre-user challenge flow
+for new users. Existing Google accounts and existing password accounts retain
+their login behavior, including any explicitly enabled optional two-factor auth.
+Legacy website clients are also recognized on the original registration routes.
 
-Validation: isolated MongoDB/HTTP tests cover legacy logins without mail, new
-mobile/web registrations, restricted tokens and refresh, wrong/reused codes,
-successful activation, unchanged optional two-factor authentication, Google
-registration retries, and unavailable mail configuration. Website tests cover
-the automatic challenge, server-confirmed completion, legacy access, resend
-cooldown, and Google signup. CRM permanent-credential regression tests pass. No SEO settings,
-production account records, signing keys, or app-store releases were modified.
+Accounts created by older versions are not automatically deleted or migrated.
+The older `registrationPending` access guard remains for their recovery. This
+change creates no new pending User records. Website identity is Study Birds;
+the mobile app branding remains independent.
+
+Validation uses an isolated local MongoDB instance with a stubbed email sender
+and verified Google fixtures. Cases cover zero account/session creation before
+OTP, wrong/expired/exhausted/cancelled challenges, email failure, concurrent
+confirmation, existing logins, and unchanged native endpoint behavior.

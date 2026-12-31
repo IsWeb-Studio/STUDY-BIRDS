@@ -23,7 +23,7 @@ const { rateLimit } = require('express-rate-limit');
 const authAttempts = rateLimit({ windowMs: 15 * 60 * 1000, limit: 60,
   standardHeaders: 'draft-7', legacyHeaders: false,
   message: { message: 'محاولات كثيرة خلال وقت قصير. انتظر قليلًا ثم حاول مجددًا.' } });
-router.use(['/register', '/register-web', '/login', '/google', '/google-web', '/otp/request', '/otp/verify', '/email-otp/request', '/email-otp/verify', '/change-password', '/account'], authAttempts);
+router.use(['/register', '/register-web', '/register-web/cancel', '/login', '/google', '/google-web', '/otp/request', '/otp/verify', '/email-otp/request', '/email-otp/verify', '/change-password', '/account'], authAttempts);
 
 const websiteRegistration = (req, res, next) => { req.registrationEmailRequired = true; next(); };
 // Keep cached website clients compatible while native mobile calls retain
@@ -34,6 +34,7 @@ const legacyBrowserRegistration = (req, res, next) => {
 };
 router.post("/register", legacyBrowserRegistration, register);
 router.post('/register-web', websiteRegistration, register);
+router.post('/register-web/cancel', require('../utils/asyncHandler')(require('../utils/webRegistration').cancelWebRegistration));
 router.post("/login", login);
 router.post("/google", legacyBrowserRegistration, googleLogin);
 router.post('/google-web', websiteRegistration, googleLogin);
