@@ -258,19 +258,19 @@ export class ConnectivityManager {
 
 let probeUrl = "";
 
-/** Called once by the API layer so this module has no import cycle with it. */
+/** The actual API health endpoint, never the frontend homepage. */
 export const configureConnectivity = (url: string) => {
   probeUrl = url;
 };
 
-const defaultProbe = async () => {
-  if (!probeUrl) return true;
+export const probeApiHealth = async (url: string) => {
+  if (!url) return false;
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 6000);
   try {
-    // no-cors: an opaque response still proves DNS + TLS + server are reachable.
-    await fetch(probeUrl, { method: "HEAD", mode: "no-cors", cache: "no-store", signal: controller.signal });
-    return true;
+    const response = await fetch(url, { method: "HEAD", mode: "cors", credentials: "omit", cache: "no-store", signal: controller.signal });
+    // A proxy error or accidental SPA fallback is not a healthy backend.
+    return response.ok && Boolean(response.headers.get('content-type')?.includes('application/json'));
   } catch {
     return false;
   } finally {
@@ -278,4 +278,4 @@ const defaultProbe = async () => {
   }
 };
 
-export const connectivity = new ConnectivityManager({ probe: defaultProbe });
+export const connectivity = new ConnectivityManager({ probe: () => probeApiHealth(probeUrl) });

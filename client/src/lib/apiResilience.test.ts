@@ -1,5 +1,5 @@
 import axios, { AxiosError, type AxiosAdapter, type InternalAxiosRequestConfig } from "axios";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { ConnectivityManager } from "./connectivity";
 import { installResilience } from "./apiResilience";
 import { ERROR_COPY, getErrorMessage, isConnectivityError } from "../utils/errors";
@@ -70,6 +70,17 @@ describe("api resilience", () => {
     const error = await client.get("/a").catch((e) => e);
     expect(calls).toBe(1);
     expect(getErrorMessage(error, "fallback")).toBe(ERROR_COPY.unavailable.en);
+  });
+
+  it('does not mark a gateway outage as recovered or retry an authentication write', async () => {
+    const reportFailure = vi.fn(), reportSuccess = vi.fn();
+    const client = axios.create({ baseURL: 'https://studybirds.net/api', adapter: async config => {
+      throw new AxiosError('gateway unavailable', 'ERR_BAD_RESPONSE', config, null, ok(config, {}, 503));
+    } });
+    installResilience(client, { reportFailure, reportSuccess, getSnapshot: () => ({ status: 'online' }) } as unknown as ConnectivityManager);
+    await expect(client.post('/auth/register-web', {})).rejects.toBeTruthy();
+    expect(reportFailure).toHaveBeenCalledTimes(1);
+    expect(reportSuccess).not.toHaveBeenCalled();
   });
 
   it("shares identical concurrent GETs in a single request", async () => {

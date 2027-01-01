@@ -3,23 +3,10 @@ import { configureConnectivity, connectivity } from "./connectivity";
 import { installResilience } from "./apiResilience";
 import { broadcastLogout, sessionStore } from './sessionStore';
 import { installDashboardLoading } from './dashboardLoading';
+import { resolveApiLocation, resolveOwnedAssetUrl } from './apiLocation';
 
 const resolveApiUrl = () => {
-  const configuredApiUrl = import.meta.env.VITE_API_URL?.trim();
-
-  if (configuredApiUrl) {
-    return configuredApiUrl;
-  }
-
-  if (typeof window !== "undefined") {
-    const { hostname } = window.location;
-
-    if (hostname === "localhost" || hostname === "127.0.0.1") {
-      return "http://localhost:5000/api";
-    }
-  }
-
-  return "https://study-birds1.onrender.com/api";
+  return resolveApiLocation(import.meta.env.VITE_API_URL, typeof window === 'undefined' ? undefined : window.location);
 };
 
 export const API_URL = resolveApiUrl();
@@ -30,7 +17,7 @@ export const api = axios.create({
   withCredentials: true,
 });
 
-configureConnectivity(API_ORIGIN);
+configureConnectivity(`${API_URL}/health`);
 installResilience(api, connectivity);
 
 // Serialize cookie rotations/login/logout, including across tabs when Web Locks is available.
@@ -65,7 +52,7 @@ export const getApiAssetUrl = (path?: string) => {
   const normalizedPath = path.trim().replace(/\\/g, "/");
 
   if (/^https?:\/\//i.test(normalizedPath)) {
-    return normalizedPath;
+    return resolveOwnedAssetUrl(normalizedPath, API_ORIGIN);
   }
 
   const uploadsMatch = normalizedPath.match(/(?:^|\/)(uploads\/.+)$/i);

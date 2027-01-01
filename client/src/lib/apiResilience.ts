@@ -72,8 +72,9 @@ export const installResilience = (client: AxiosInstance, connectivity: Connectiv
           return client.request(config);
         }
       } else if (error.response) {
-        // The server answered: the network path works.
-        connectivity.reportSuccess();
+        // Gateway/startup errors must not mark a known outage as recovered.
+        if ([502, 503, 504].includes(error.response.status)) connectivity.reportFailure();
+        else connectivity.reportSuccess();
       }
       return Promise.reject(error);
     }
