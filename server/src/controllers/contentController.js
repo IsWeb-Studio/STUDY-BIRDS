@@ -566,7 +566,7 @@ const getStudyFields = asyncHandler(async (req, res) => {
     res,
     model: StudyField,
     query: {},
-    select: "name slug description image featured sortOrder createdAt updatedAt",
+    select: "name slug description image featured sortOrder categoryKey createdAt updatedAt",
     sort: { featured: -1, sortOrder: 1, createdAt: -1, name: 1 },
     defaultLimit: 12,
   });

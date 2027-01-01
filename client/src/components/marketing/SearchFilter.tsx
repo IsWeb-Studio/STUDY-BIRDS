@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
 import { Search, X } from "lucide-react";
-import type { Country, StudyField, University } from "../../types";
+import type { Country, StudyField, University, ProgramFilterOptions } from "../../types";
 import { useLanguage } from "../../hooks/useLanguage";
 import { useContentTranslation } from "../../hooks/useContentTranslation";
 import { universityName } from "../../utils/localizedContent";
+import {SearchableSelect} from "../SearchableSelect";
 import { PriceRangeFilter } from "./PriceRangeFilter";
 import {
   PROGRAM_DEGREE_FILTERS,
@@ -16,6 +17,7 @@ interface SearchFilterProps {
   countries: Country[];
   universities: University[];
   studyFields: StudyField[];
+  taxonomy?: ProgramFilterOptions;
   selectedUniversityName: string;
   onKeywordChange: (value: string) => void;
   onFilterChange: (key: string, value: string) => void;
@@ -28,6 +30,7 @@ export const SearchFilter = ({
   countries,
   universities,
   studyFields,
+  taxonomy,
   selectedUniversityName,
   onKeywordChange,
   onFilterChange,
@@ -166,19 +169,21 @@ export const SearchFilter = ({
           </div>
         ) : null}
       </div>
-      <select
-        aria-label={t("allFields")}
-        value={filters.fieldOfStudy}
-        onChange={(event) => onFilterChange("fieldOfStudy", event.target.value)}
-        className="rounded-2xl border border-slate-200 px-4 py-3"
-      >
-        <option value="">{t("allFields")}</option>
-        {studyFields.map((studyField) => (
-          <option key={studyField._id} value={studyField.name}>
-            {tv(studyField.name)}
-          </option>
-        ))}
-      </select>
+      <label className="min-w-0 text-sm text-slate-600">
+        <span className="mb-1 block">{language === 'ar' ? 'المجال الرئيسي' : 'Main field'}</span>
+        <select aria-label={language === 'ar' ? 'المجال الرئيسي' : 'Main field'} value={filters.mainCategory || ''} onChange={event=>onFilterChange('mainCategory',event.target.value)} className="w-full rounded-2xl border border-slate-200 px-4 py-3">
+          <option value="">{language === 'ar' ? 'كل المجالات الرئيسية' : 'All main fields'}</option>
+          {taxonomy?.categories.map(row=><option key={row.key} value={row.key}>{language === 'ar' ? row.ar : row.en}</option>)}
+        </select>
+      </label>
+      <label className="min-w-0 text-sm text-slate-600">
+      <span className="mb-1 block">{language === 'ar' ? 'التخصص' : 'Specialty'}</span>
+      <SearchableSelect value={filters.fieldOfStudy || ''} onChange={value=>onFilterChange('fieldOfStudy',value)} placeholder={language === 'ar' ? 'كل التخصصات' : 'All specialties'} options={studyFields.map(row=>({value:row.name,label:tv(row.name)}))}/>
+      </label>
+      <label className="min-w-0 text-sm text-slate-600">
+        <span className="mb-1 block">{language === 'ar' ? 'البرامج' : 'Programs'}</span>
+        <SearchableSelect value={filters.programTitle || ''} onChange={value=>onFilterChange('programTitle',value)} placeholder={language === 'ar' ? 'كل البرامج' : 'All programs'} options={(taxonomy?.programTitles || []).map(title=>({value:title,label:tv(title)}))}/>
+      </label>
       <select value={filters.language || ""} onChange={(event) => onFilterChange("language", event.target.value)} aria-label={language === "ar" ? "لغة الدراسة" : "Study language"} className="rounded-2xl border border-slate-200 px-4 py-3">
         <option value="">{language === "ar" ? "كل اللغات" : "All languages"}</option>
         {PROGRAM_LANGUAGES.map(option => <option key={option.value} value={option.value}>{language === "ar" ? option.ar : option.en}</option>)}

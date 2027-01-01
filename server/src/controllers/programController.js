@@ -5,22 +5,44 @@ const University = require("../models/University");
 const asyncHandler = require("../utils/asyncHandler");
 const { buildPaginationMeta, parsePagination } = require("../utils/queryUtils");
 const { timedOperation } = require("../utils/perf");
-const { clearResponseCache } = require("../utils/responseCache");
+const { clearResponseCache, getCacheGeneration } = require("../utils/responseCache");
 const { buildProgramDegreeFilter } = require("../utils/programDegreeFilter");
 const programLanguageAliases = require("../constants/programLanguageAliases.json");
 const mongoose = require('mongoose');
 const { readProgramPage } = require('../utils/programPage');
 const { uploadFileToCloudinary } = require("../utils/uploadToCloudinary");
 
-const getPrograms = asyncHandler(async (req, res) => {
-  const requestStartedAt = Date.now();
+const StudyField = require('../models/StudyField');
+const { categories, fieldGroups, normalize } = require('../utils/studyTaxonomy');
+let taxonomyCache;
+async function getTaxonomy() {
+  const generation=getCacheGeneration();
+  if (taxonomyCache?.generation === generation && taxonomyCache.expires > Date.now()) return taxonomyCache.promise;
+  const entry={generation,expires:Date.now()+60_000};
+  entry.promise=readTaxonomy().catch(error=>{if(taxonomyCache === entry)taxonomyCache=undefined;throw error;});
+  taxonomyCache=entry;
+  return entry.promise;
+}
+async function readTaxonomy() {
+  const [rows, primary, additional] = await Promise.all([
+    StudyField.find().select('name categoryKey updatedAt').sort({updatedAt:-1,_id:1}).lean(),
+    Program.distinct('fieldOfStudy'), Program.distinct('fieldsOfStudy'),
+  ]);
+  const fields = fieldGroups(rows, [...primary,...additional]);
+  return {categoryChoices:categories.map(({terms,...row})=>row), categories:categories.filter(row => fields.some(field => field.categoryKey === row.key)).map(({terms,...row})=>row), fields};
+}
+const getProgramFilterOptions = asyncHandler(async (req,res) => {
+  const taxonomy = await getTaxonomy();
+  const params = {...req.query}; delete params.programTitle;
+  const query = await buildProgramQuery(params,taxonomy);
+  const programTitles = (await Program.distinct('title',query)).filter(Boolean).sort((a,b)=>a.localeCompare(b,'ar'));
+  res.json({...taxonomy, programTitles});
+});
+async function buildProgramQuery(params, taxonomy) {
   const query = {};
-  const { page, limit, skip } = parsePagination(req.query, 12);
-  const shouldPaginate = "page" in req.query || "limit" in req.query || req.query.paginate === "true";
-
-  if (req.query.keyword) {
-    const pattern = { $regex: escapeSearch(req.query.keyword), $options: "i" };
-    if (req.query.adminSearch === "true") {
+  if (params.keyword) {
+    const pattern = { $regex: escapeSearch(params.keyword), $options: "i" };
+    if (params.adminSearch === "true") {
       const universities = await University.find({ $or: [{ name: pattern }, { nameEn: pattern }] }).select("_id").lean();
       query.$and = [{ $or: [
         ...["title", "titleEn", "fieldOfStudy", "fieldsOfStudy", "degreeLevel", "language"].map(field => ({ [field]: pattern })),
@@ -29,51 +51,65 @@ const getPrograms = asyncHandler(async (req, res) => {
     } else query.title = pattern;
   }
 
-  if (req.query.country) {
+  if (params.country) {
     const matchingUniversities = await timedOperation("programs.countryUniversityLookup", () =>
-      University.find({ country: req.query.country }).select("_id").lean()
+      University.find({ country: params.country }).select("_id").lean()
     );
     query.university = { $in: matchingUniversities.map((item) => item._id) };
   }
 
-  if (req.query.university) {
-    if (!mongoose.isObjectIdOrHexString(req.query.university)) {
-      res.status(400);
-      throw new Error('Invalid university');
+  if (params.university) {
+    if (!mongoose.isObjectIdOrHexString(params.university)) {
+      const error = new Error('Invalid university'); error.statusCode = 400; throw error;
     }
-    query.university = new mongoose.Types.ObjectId(req.query.university);
+    const university = new mongoose.Types.ObjectId(params.university);
+    if (query.university) (query.$and ||= []).push({university:query.university});
+    query.university = university;
   }
 
-  if (req.query.degreeLevel) {
-    query.degreeLevel = buildProgramDegreeFilter(req.query.degreeLevel);
+  if (params.degreeLevel) {
+    query.degreeLevel = buildProgramDegreeFilter(params.degreeLevel);
   }
 
-  if (typeof req.query.language === 'string' && req.query.language.trim()) {
-    const language = req.query.language.trim();
+  if (typeof params.language === 'string' && params.language.trim()) {
+    const language = params.language.trim();
     const canonical = Object.keys(programLanguageAliases).find(value => value.toLowerCase() === language.toLowerCase() || programLanguageAliases[value] === language) || language;
     query.language = { $in: [...new Set([canonical, programLanguageAliases[canonical]].filter(Boolean))].map(value => new RegExp(`^${escapeSearch(value)}$`, 'i')) };
   }
 
-  if (req.query.fieldOfStudy) {
-    query.$or = [
-      { fieldOfStudy: req.query.fieldOfStudy },
-      { fieldsOfStudy: req.query.fieldOfStudy },
-    ];
+  if (params.fieldOfStudy) {
+    const aliases = taxonomy?.fields.find(row=>normalize(row.name) === normalize(params.fieldOfStudy))?.aliases || [params.fieldOfStudy];
+    query.$or = [ {fieldOfStudy:{$in:aliases}}, {fieldsOfStudy:{$in:aliases}} ];
   }
 
-  if (req.query.intake) {
-    query.intake = req.query.intake;
+  if (params.intake) {
+    query.intake = params.intake;
   }
 
-  if (req.query.tuitionMin || req.query.tuitionMax) {
+  if (params.tuitionMin || params.tuitionMax) {
     query.tuition = {};
-    if (req.query.tuitionMin) {
-      query.tuition.$gte = Number(req.query.tuitionMin);
+    if (params.tuitionMin) {
+      query.tuition.$gte = Number(params.tuitionMin);
     }
-    if (req.query.tuitionMax) {
-      query.tuition.$lte = Number(req.query.tuitionMax);
+    if (params.tuitionMax) {
+      query.tuition.$lte = Number(params.tuitionMax);
     }
   }
+
+  if (params.programTitle) (query.$and ||= []).push({title:params.programTitle});
+  if (params.mainCategory) {
+    const names = (taxonomy || await getTaxonomy()).fields.filter(row => row.categoryKey === params.mainCategory).flatMap(row => row.aliases);
+    (query.$and ||= []).push({$or:[{fieldOfStudy:{$in:names}},{fieldsOfStudy:{$in:names}}]});
+  }
+  return query;
+}
+
+const getPrograms = asyncHandler(async (req, res) => {
+  const requestStartedAt = Date.now();
+  const taxonomy = await getTaxonomy();
+  const query = await buildProgramQuery(req.query, taxonomy);
+  const { page, limit, skip } = parsePagination(req.query, 12);
+  const shouldPaginate = "page" in req.query || "limit" in req.query || req.query.paginate === "true";
 
   const sortMap = {
     tuition: { tuition: 1 },
@@ -101,17 +137,22 @@ const getPrograms = asyncHandler(async (req, res) => {
     shouldPaginate ? timedOperation("programs.countQuery", () => Program.countDocuments(query)) : Promise.resolve(0),
   ]);
 
+  const byName = new Map(taxonomy.fields.flatMap(row=>row.aliases.map(name=>[name,row.categoryKey])));
+  const decoratedPrograms = programs.map(row=>{
+    const mainCategoryKey = byName.get(row.fieldOfStudy) || 'other';
+    return {...row,mainCategoryKey,mainCategoryName:taxonomy.categories.find(category=>category.key === mainCategoryKey)?.ar || ''};
+  });
   res.set("X-Response-Time", `${Date.now() - requestStartedAt}ms`);
 
   if (shouldPaginate) {
     res.json({
-      items: programs,
+      items: decoratedPrograms,
       pagination: buildPaginationMeta({ page, limit, total }),
     });
     return;
   }
 
-  res.json(programs);
+  res.json(decoratedPrograms);
 });
 
 const getProgramById = asyncHandler(async (req, res) => {
@@ -214,6 +255,8 @@ const uploadProgramCover = asyncHandler(async (req, res) => {
 
 module.exports = {
   getPrograms,
+  getProgramFilterOptions,
+  buildProgramQuery,
   getProgramById,
   createProgram,
   updateProgram,

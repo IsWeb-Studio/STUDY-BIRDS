@@ -5,13 +5,15 @@ import { GraduationCap, PencilLine, Plus, Search, Trash2, X } from "lucide-react
 import { useLanguage } from "../../hooks/useLanguage";
 import { getApiAssetUrl } from "../../lib/api";
 import { adminService } from "../../services/adminService";
-import type { StudyField } from "../../types";
+import { programService } from "../../services/programService";
+import type { StudyCategory, StudyField } from "../../types";
 
 import { getErrorMessage } from "../../utils/errors";
 import { dt } from "../../utils/dashboardTranslations";
 
 const emptyStudyFieldForm = {
   name: "",
+  categoryKey: "",
   description: "",
   image: "",
   featured: true,
@@ -21,6 +23,7 @@ const emptyStudyFieldForm = {
 
 export const AdminStudyFieldsPage = () => {
   const { language, t } = useLanguage();
+  const [categories,setCategories] = useState<StudyCategory[]>([]);
   const [studyFields, setStudyFields] = useState<StudyField[]>([]);
   const [studyFieldForm, setStudyFieldForm] = useState(emptyStudyFieldForm);
   const [editingStudyFieldId, setEditingStudyFieldId] = useState<string | null>(null);
@@ -36,7 +39,10 @@ export const AdminStudyFieldsPage = () => {
     const query = search.trim().toLocaleLowerCase();
     return studyFields.filter(row => [row.name, row.description].filter(Boolean).join(" ").toLocaleLowerCase().includes(query));
   }, [studyFields, search]);
-  const loadData = async () => { setStudyFields(await adminService.getStudyFields()); };
+  const loadData = async () => {
+    const [rows,metadata] = await Promise.all([adminService.getStudyFields(),programService.getFilterOptions()]);
+    setStudyFields(rows);setCategories(metadata.categoryChoices);
+  };
   useEffect(() => {
     setLoading(true);
     loadData().catch(error => setFormError(getErrorMessage(error, dt(language,"loadContentFailed")))).finally(() => setLoading(false));
@@ -55,6 +61,7 @@ export const AdminStudyFieldsPage = () => {
 
     const payload = {
       name: studyFieldForm.name,
+      categoryKey: studyFieldForm.categoryKey,
       description: studyFieldForm.description || "",
       image: studyFieldForm.image || "",
       featured: studyFieldForm.featured,
@@ -117,6 +124,12 @@ export const AdminStudyFieldsPage = () => {
       <div className="flex items-center gap-3"><h2 className="text-xl font-semibold text-slate-900">{editingStudyFieldId ? (language === "ar" ? "تعديل البيانات" : "Edit details") : (language === "ar" ? "إضافة مجال دراسة" : "Add study field")}</h2><button type="button" disabled={saving || uploadingStudyFieldImage} onClick={() => setEditorOpen(false)} aria-label={language === "ar" ? "إغلاق النموذج" : "Close editor"} className="ms-auto rounded-xl p-2 text-slate-500 hover:bg-slate-100"><X className="h-5 w-5" /></button></div>
         <form onSubmit={submitStudyField} className="mt-6 space-y-4">
 <fieldset disabled={saving || uploadingStudyFieldImage} className="min-w-0 space-y-4">
+          <label className="block"><span className="mb-2 block text-sm font-medium text-slate-700">{language === 'ar' ? 'المجال الرئيسي' : 'Main field'}</span>
+            <select value={studyFieldForm.categoryKey} onChange={event=>setStudyFieldForm(current=>({...current,categoryKey:event.target.value}))} className="w-full rounded-2xl border border-slate-200 px-4 py-3">
+              <option value="">{language === 'ar' ? 'تصنيف مقترح حسب اسم التخصص' : 'Suggested from specialty name'}</option>
+              {categories.map(row=><option key={row.key} value={row.key}>{language === 'ar' ? row.ar : row.en}</option>)}
+            </select>
+          </label>
           <div className="grid gap-4 md:grid-cols-2">
             <label className="block">
               <span className="mb-2 block text-sm font-medium text-slate-700">{language === "ar" ? "اسم التخصص" : "Field name"}</span>
@@ -195,7 +208,7 @@ export const AdminStudyFieldsPage = () => {
                 <div className="min-w-0 flex-1">
                   {studyField.image ? <img src={getApiAssetUrl(studyField.image)} alt={studyField.name} className="h-40 w-full rounded-3xl object-cover" /> : null}
                   <div className="mt-4 flex flex-wrap items-center gap-2">
-                    <p className="text-lg font-semibold text-slate-900">{studyField.name}</p>
+                    <p className="text-lg font-semibold text-slate-900">{studyField.name}</p><span className="rounded-xl bg-blue-50 px-3 py-1 text-xs text-blue-700">{language === "ar" ? "المجال الرئيسي: " : "Main field: "}{categories.find(row=>row.key === studyField.mainCategoryKey)?.[language === "ar" ? "ar" : "en"] || "—"}</span>
                     {studyField.featured ? <span className="rounded-xl bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-700">{dt(language, "featured")}</span> : null}
                     <span className="rounded-xl bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600">{language === "ar" ? `الترتيب ${studyField.sortOrder || 0}` : `Order ${studyField.sortOrder || 0}`}</span>
                   </div>
@@ -212,6 +225,7 @@ export const AdminStudyFieldsPage = () => {
     setEditingVersion(studyField.__v ?? 0);
                       setStudyFieldForm({
                         name: studyField.name,
+                        categoryKey: studyField.categoryKey || "",
                         description: studyField.description || "",
                         image: studyField.image || "",
                         featured: Boolean(studyField.featured),

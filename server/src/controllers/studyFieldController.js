@@ -4,16 +4,19 @@ const asyncHandler = require("../utils/asyncHandler");
 const { clearResponseCache } = require("../utils/responseCache");
 const { uploadFileToCloudinary } = require("../utils/uploadToCloudinary");
 
+const { fieldGroups, normalize } = require('../utils/studyTaxonomy');
 const studyFieldSort = { featured: -1, sortOrder: 1, createdAt: -1, name: 1 };
 
 const getStudyFields = asyncHandler(async (req, res) => {
   const studyFields = await StudyField.find().sort(studyFieldSort);
-  res.json(studyFields);
+  const groups = new Map(fieldGroups(studyFields.map(row => row.toObject())).map(row => [normalize(row.name), row]));
+  res.json(studyFields.map(row => ({...row.toObject(), mainCategoryKey:groups.get(normalize(row.name)).categoryKey})));
 });
 
 const createStudyField = asyncHandler(async (req, res) => {
   const studyField = await StudyField.create({
     name: req.body.name,
+    categoryKey: req.body.categoryKey || '',
     description: req.body.description || "",
     image: req.body.image || "",
     featured: typeof req.body.featured === "boolean" ? req.body.featured : true,
@@ -29,6 +32,7 @@ const updateStudyField = asyncHandler(async (req, res) => {
     StudyField, req.params.id, req.body,
     {
       name: req.body.name,
+    ...(req.body.categoryKey !== undefined ? {categoryKey:req.body.categoryKey || ''} : {}),
       description: req.body.description || "",
       image: req.body.image || "",
       featured: Boolean(req.body.featured),

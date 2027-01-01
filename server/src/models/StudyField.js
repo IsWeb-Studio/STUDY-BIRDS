@@ -9,6 +9,7 @@ const studyFieldSchema = new mongoose.Schema(
       trim: true,
     },
     slug: String,
+    categoryKey: { type: String, enum: ['', ...require('../constants/studyCategories.json').map(row => row.key)], default: '' },
     description: {
       type: String,
       default: "",

@@ -183,7 +183,16 @@ export interface EventRegistration {
   createdAt?: string;
 }
 
+export interface StudyCategory { key: string; ar: string; en: string; }
+export interface ProgramFilterOptions {
+  categories: StudyCategory[];
+  categoryChoices: StudyCategory[];
+  fields: {name: string; aliases: string[]; categoryKey: string}[];
+  programTitles: string[];
+}
 export interface StudyField {
+  categoryKey?: string;
+  mainCategoryKey?: string;
   __v?: number;
   updatedAt?: string;
   _id: string;

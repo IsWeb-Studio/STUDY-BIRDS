@@ -1,5 +1,5 @@
 import { api } from "../lib/api";
-import type { PaginatedResponse, Program } from "../types";
+import type { PaginatedResponse, Program, ProgramFilterOptions } from "../types";
 
 type ProgramPayload = {
   expectedVersion?: number;
@@ -28,6 +28,10 @@ type ProgramPayload = {
 };
 
 export const programService = {
+  getFilterOptions: async (params?: Record<string, string>, signal?: AbortSignal) => {
+    const {data} = await api.get<ProgramFilterOptions>('/programs/filter-options', {params,signal});
+    return data;
+  },
   getAll: async (params?: Record<string, string | number | boolean>, signal?: AbortSignal) => {
     const { data } = await api.get<Program[] | PaginatedResponse<Program>>("/programs", { params, signal });
     return data;

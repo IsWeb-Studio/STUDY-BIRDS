@@ -1,13 +1,14 @@
+import {SearchableSelect} from "../../components/SearchableSelect";
 import { markStaffRecord } from "../../lib/sharedReadState";
 import { ContentLoading } from '../../components/ContentLoading';
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
-import { BookOpenText, Check, ChevronDown, PencilLine, Plus, Search, Trash2, X } from "lucide-react";
+import { BookOpenText, Check, PencilLine, Plus, Search, Trash2, X } from "lucide-react";
 import { ArticleContentFields } from "../../components/admin/ArticleContentFields";
 import { useLanguage } from "../../hooks/useLanguage";
 import { adminService } from "../../services/adminService";
 import { programService } from "../../services/programService";
 import { universityService } from "../../services/universityService";
-import type { PaginationMeta, Program, StudyField, University } from "../../types";
+import type { PaginationMeta, Program, StudyField, University, ProgramFilterOptions } from "../../types";
 import { createEmptyArticleBodies, createEmptyArticleHeadings, normalizeArticleBodies, normalizeArticleHeadings } from "../../constants/articleContent";
 import { findProgramLanguage, PROGRAM_DEGREE_LEVELS, PROGRAM_LANGUAGES } from "../../constants/programOptions";
 import { getErrorMessage } from "../../utils/errors";
@@ -17,82 +18,6 @@ import { getPaginatedItems, getPaginationMeta } from "../../utils/pagination";
 
 const appendArticleItem = (items: string[]) => [...items, ""];
 const removeArticleItem = (items: string[], index: number) => (items.length > 1 ? items.filter((_, i) => i !== index) : items);
-
-const SearchableSelect = ({
-  value, onChange, options, placeholder, required,
-}: {
-  value: string;
-  onChange: (v: string) => void;
-  options: { value: string; label: string }[];
-  placeholder: string;
-  required?: boolean;
-}) => {
-  const { language } = useLanguage();
-  const [open, setOpen] = useState(false);
-  const [search, setSearch] = useState("");
-  const ref = useRef<HTMLDivElement>(null);
-  const filtered = options.filter((o) => o.label.toLowerCase().includes(search.toLowerCase()));
-  const selected = options.find((o) => o.value === value);
-
-  useEffect(() => {
-    const close = (e: MouseEvent) => {
-      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
-    };
-    document.addEventListener("mousedown", close);
-    return () => document.removeEventListener("mousedown", close);
-  }, []);
-
-  return (
-    <div ref={ref} className="relative" onKeyDown={(event) => { if (event.key === "Escape") { event.stopPropagation(); setOpen(false); } }}>
-      <button
-        type="button"
-        aria-expanded={open}
-        aria-label={placeholder}
-        onClick={() => { setOpen((o) => !o); setSearch(""); }}
-        className="flex min-h-12 w-full items-center justify-between gap-3 rounded-xl border border-slate-200 px-4 py-3 text-start outline-none focus:ring"
-      >
-        <span className={selected ? "text-slate-900" : "text-slate-400"}>{selected?.label || placeholder}</span>
-        <ChevronDown className={`h-4 w-4 text-slate-400 transition-transform ${open ? "rotate-180" : ""}`} />
-      </button>
-      {open && (
-        <div className="absolute z-50 mt-1 w-full overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl">
-          <div className="p-2">
-            <div className="relative">
-              <Search className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-              <input
-                autoFocus
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                aria-label={language === "ar" ? "البحث في الخيارات" : "Search options"}
-                onKeyDown={(event) => { if (event.key === "Enter") event.preventDefault(); }}
-                placeholder={language === "ar" ? "بحث..." : "Search..."}
-                className="w-full rounded-xl border border-slate-200 py-2 ps-9 pe-4 text-sm outline-none focus:ring"
-              />
-            </div>
-          </div>
-          <div className="max-h-52 overflow-y-auto pb-2">
-            {!required && (
-              <button type="button" onClick={() => { onChange(""); setOpen(false); }}
-                className="w-full px-4 py-2 text-start text-sm text-slate-400 hover:bg-slate-50">
-                {placeholder}
-              </button>
-            )}
-            {filtered.map((o) => (
-              <button key={o.value} type="button"
-                onClick={() => { onChange(o.value); setOpen(false); }}
-                className={`w-full px-4 py-2 text-start text-sm hover:bg-slate-50 ${o.value === value ? "font-semibold text-slate-900 bg-slate-50" : "text-slate-700"}`}>
-                {o.label}
-              </button>
-            ))}
-            {filtered.length === 0 && (
-              <p className="px-4 py-3 text-center text-sm text-slate-400">{language === "ar" ? "لا توجد نتائج" : "No results"}</p>
-            )}
-          </div>
-        </div>
-      )}
-    </div>
-  );
-};
 
 const SectionHeader = ({ title }: { title: string }) => (
   <div className="flex items-center gap-3 pt-2">
@@ -135,6 +60,9 @@ export const AdminProgramsPage = () => {
   const { language, t } = useLanguage();
   const [programs, setPrograms] = useState<Program[]>([]);
   const [universities, setUniversities] = useState<University[]>([]);
+  const [taxonomy,setTaxonomy] = useState<ProgramFilterOptions>();
+  const [editorCategory,setEditorCategory] = useState('');
+  useEffect(()=>{programService.getFilterOptions().then(setTaxonomy).catch(()=>{});},[]);
   const [studyFields, setStudyFields] = useState<StudyField[]>([]);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState(emptyProgramForm);
@@ -332,10 +260,11 @@ export const AdminProgramsPage = () => {
 
   const filteredPrograms = programs;
 
+  const availableFields = taxonomy ? taxonomy.fields.filter(row=>!editorCategory || row.categoryKey === editorCategory).map(row=>({_id:row.name,name:row.name})) : [...new Map(studyFields.map(row=>[row.name,row])).values()];
   const studyFieldOptions =
-    form.fieldOfStudy && !studyFields.some((studyField) => studyField.name === form.fieldOfStudy)
-      ? [{ _id: "current-study-field", name: form.fieldOfStudy }, ...studyFields]
-      : studyFields;
+    form.fieldOfStudy && !availableFields.some((studyField) => studyField.name === form.fieldOfStudy)
+      ? [{ _id: "current-study-field", name: form.fieldOfStudy }, ...availableFields]
+      : availableFields;
 
   return (
     <div className="min-w-0 space-y-6">
@@ -401,7 +330,9 @@ export const AdminProgramsPage = () => {
               />
             </label>
             <label className="block">
-              <span className="mb-2 block text-sm font-medium text-slate-700">{t("fieldOfStudy")}</span>
+              <span className="mb-2 block text-sm font-medium text-slate-700">{language === 'ar' ? 'المجال الرئيسي' : 'Main field'}</span>
+              <select aria-label={language === 'ar' ? 'المجال الرئيسي' : 'Main field'} value={editorCategory} onChange={event=>setEditorCategory(event.target.value)} className="mb-3 w-full rounded-xl border border-slate-200 px-4 py-3"><option value="">{language === 'ar' ? 'كل المجالات الرئيسية' : 'All main fields'}</option>{taxonomy?.categories.map(row=><option key={row.key} value={row.key}>{language === 'ar' ? row.ar : row.en}</option>)}</select>
+              <span className="mb-2 block text-sm font-medium text-slate-700">{language === 'ar' ? 'التخصص' : 'Specialty'}</span>
               <SearchableSelect
                 value={form.fieldOfStudy}
                 onChange={(v) => setForm((current) => ({

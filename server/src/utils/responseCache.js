@@ -120,4 +120,5 @@ const clearResponseCache = () => {
 module.exports = {
   cacheRoute,
   clearResponseCache,
+  getCacheGeneration: () => cacheGeneration,
 };

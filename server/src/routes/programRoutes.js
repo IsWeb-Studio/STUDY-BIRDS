@@ -1,6 +1,7 @@
 const express = require("express");
 const {
   getPrograms,
+  getProgramFilterOptions,
   getProgramById,
   createProgram,
   updateProgram,
@@ -15,6 +16,7 @@ const { requireSection } = require("../middleware/employeeAccess");
 const router = express.Router();
 const { withRevisionHeader } = require('../utils/catalogRevision');
 
+router.get("/filter-options", cacheRoute(60_000), getProgramFilterOptions);
 router.get("/", cacheRoute(60_000), getPrograms);
 router.post("/upload-cover", protect, requireSection("programs"), upload.single("file"), uploadProgramCover);
 router.get("/:id", cacheRoute(60_000), getProgramById);
