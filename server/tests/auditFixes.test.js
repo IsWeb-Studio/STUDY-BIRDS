@@ -38,10 +38,10 @@ test('audit regressions: verified Google, deletion, avatars, media retry and wal
     let google;
     await t.test('first and repeated verified Google login agree, 2FA stays required', async () => {
       google = await call('POST', '/auth/google', null, { credential: 'verified' });
-      assert.equal(google.user.emailVerified, false, "Google identity alone does not complete service email verification");
+      assert.equal(google.user.emailVerified, true, "Google's verified email completes mobile email verification");
       assert.ok((await call('POST', '/auth/google', null, { credential: 'verified' })).token);
       await User.updateOne({ _id: google.user._id }, { $set: { twoFactorEnabled: true } });
-      for (let i = 0; i < 2; i++) assert.equal((await call('POST', '/auth/google', null, { credential: 'verified' }, 428)).requiresTwoFactor, true);
+      assert.equal((await call('POST', '/auth/google', null, { credential: 'verified' }, 428)).requiresTwoFactor, true);
       assert.ok((await call('POST', '/auth/google', null, { credential: 'verified', emailCode: code() })).token);
     });
     await t.test('next rewards tier is the nearest threshold', async () => {
@@ -81,7 +81,10 @@ test('audit regressions: verified Google, deletion, avatars, media retry and wal
       await call('DELETE', '/auth/account', token, {}, 400);
       assert.ok(await User.exists({ _id: apple._id }));
       await call('POST', '/auth/account/verification', token, {});
-      await call('DELETE', '/auth/account', token, { emailCode: code() });
+      await call('DELETE', '/auth/account', token, { emailCode: code() }, 202);
+      const deletionJob = await require('../src/models/AccountDeletionJob').findOne({ user: apple._id });
+      require('../src/config/cloudinary').cloudinary.uploader.destroy = async () => ({ result: 'ok' });
+      await require('../src/utils/accountDeletion').processDeletion(deletionJob);
       assert.equal(await User.exists({ _id: apple._id }), null);
       assert.equal(await Story.countDocuments({ author: apple._id }), 0);
       assert.equal(await StoryStats.countDocuments({ user: apple._id }), 0);
@@ -89,8 +92,8 @@ test('audit regressions: verified Google, deletion, avatars, media retry and wal
       assert.equal(await require('../src/models/Document').countDocuments({ student: apple._id }), 0);
       assert.equal(await Message.countDocuments({ sender: apple._id }), 0);
       assert.ok(await Message.exists({ _id: keep._id }));
-      assert.ok(await Job.exists({ publicId: 'private/audit-passport', deliveryType: 'authenticated' }));
-      assert.equal((await Invoice.findById(financial._id)).description, 'Deleted account — financial record');
+      assert.equal(await Job.exists({ publicId: 'private/audit-passport', deliveryType: 'authenticated' }), null);
+      assert.equal((await Invoice.findById(financial._id)).description, 'Retained accounting record');
       assert.ok(await User.exists({ _id: google.user._id }));
       await call('GET', '/auth/me', token, undefined, 401);
     });

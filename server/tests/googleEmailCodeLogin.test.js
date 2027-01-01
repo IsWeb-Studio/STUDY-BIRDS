@@ -9,7 +9,7 @@ const { MongoMemoryServer } = require(path.join(
   'node_modules/mongodb-memory-server-core',
 ));
 
-test('Google email-code confirmation completes login with strict session schema', async () => {
+test('verified Google sign-in completes on mobile without an email delivery dependency', async () => {
   const mongo = await MongoMemoryServer.create({ instance: { ip: '127.0.0.1' } });
   let server;
   const mailer = require('../src/utils/mailer');
@@ -63,15 +63,11 @@ test('Google email-code confirmation completes login with strict session schema'
       return { status: response.status, data: await response.json() };
     }
 
-    const pending = await login({ credential: 'mock-google-proof' });
-    assert.equal(pending.status, 428);
-    const code = codes.get('strict-google@example.test');
-    assert.match(code, /^\d{6}$/);
-
-    const confirmed = await login({ credential: 'mock-google-proof', emailCode: code });
+    const confirmed = await login({ credential: 'mock-google-proof' });
     assert.equal(confirmed.status, 200, JSON.stringify(confirmed.data));
     assert.ok(confirmed.data.token);
     assert.ok(confirmed.data.refreshToken);
+    assert.equal(codes.size, 0, 'Google already verified ownership of this email');
 
     const user = await User.findOne({ email: 'strict-google@example.test' });
     const session = await Session.findOne({ user: user._id });
@@ -80,6 +76,7 @@ test('Google email-code confirmation completes login with strict session schema'
     assert.ok(session.refreshHash);
     assert.ok(session.refreshExpiresAt);
     assert.equal(session.digest.length, 64);
+    assert.equal(user.emailVerified, true);
   } finally {
     if (server) await new Promise((resolve) => server.close(resolve));
     mailer.isMailerConfigured = original.configured;

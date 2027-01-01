@@ -143,7 +143,8 @@ test('only new website registrations require confirmation; mobile endpoints and 
       assert.equal((await call('private',undefined,signup.data.token)).status,200);
       assert.equal(mails.length,count);
       const first=await call('auth/google',{credential:'google-mobile-original'});
-      assert.equal(first.status,428);
+      assert.equal(first.status,200);
+      assert.equal(first.data.user.emailVerified,true);
       const second=await call('auth/google',{credential:'google-mobile-original'});
       assert.equal(second.status,200);assert.equal(second.data.user.registrationPending,false);
     });

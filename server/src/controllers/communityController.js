@@ -169,10 +169,29 @@ const setReaction = asyncHandler(async (req, res) => {
   if (await rejectIfSuspended(req, res)) return;
   await Reaction.init();
   const filter = { post: post._id, user: req.user._id };
+  let createdReaction = false;
   if (reaction === null) await Reaction.deleteOne(filter);
   else {
-    try { await Reaction.findOneAndUpdate(filter, { $set: { reaction } }, { upsert: true, runValidators: true }); }
+    try {
+      const previous = await Reaction.findOneAndUpdate(
+        filter,
+        { $set: { reaction } },
+        { upsert: true, runValidators: true, new: false },
+      );
+      createdReaction = previous == null;
+    }
     catch (error) { if (error.code !== 11000) throw error; await Reaction.updateOne(filter, { $set: { reaction } }); }
+  }
+  if (createdReaction && String(post.author) !== String(req.user._id)) {
+    const actor = await User.findById(req.user._id).select('name').lean();
+    await Notification.create({
+      user: post.author,
+      title: 'تفاعل جديد على منشورك',
+      message: `${actor?.name || 'أحد المستخدمين'} تفاعل مع منشورك.`,
+      type: 'info',
+      category: 'community',
+      link: '/student/community',
+    });
   }
   const result = (await presentPosts([post], req.user._id))[0];
   res.json({ reactionCounts: result.reactionCounts, reactionTotal: result.reactionTotal,

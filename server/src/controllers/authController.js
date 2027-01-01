@@ -195,7 +195,11 @@ const googleLogin = asyncHandler(async (req, res) => {
         email: normalizedEmail,
         googleId: payload.sub,
         authProvider: "google",
-        emailVerified: req.registrationEmailRequired === true,
+        // Google only returns this payload after we require email_verified=true.
+        // Browser registration still has its explicit web challenge above; for
+        // mobile, asking Google to prove the same mailbox again by email OTP
+        // can leave sign-in waiting forever on a mail provider.
+        emailVerified: true,
         registrationPending: false,
         avatar: payload.picture,
         role: "student",
