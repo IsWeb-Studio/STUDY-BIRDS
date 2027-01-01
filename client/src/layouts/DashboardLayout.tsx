@@ -29,7 +29,7 @@
 } from "lucide-react";
 import { Outlet, useLocation } from "react-router-dom";
 import { Navbar } from "../components/Navbar";
-import { DashboardBottomNav } from "../components/dashboard/DashboardBottomNav";
+import { DashboardSidebar } from "../components/dashboard/DashboardSidebar";
 import { Seo } from "../components/seo/Seo";
 import { useAuth } from "../hooks/useAuth";
 import { useLanguage } from "../hooks/useLanguage";
@@ -215,16 +215,20 @@ export const DashboardLayout = () => {
             : seoText(language, "Private student workspace for Study Birds.", "مساحة خاصة للطالب داخل Study Birds.");
 
   return (
-    <div className="dashboard-workspace min-h-screen bg-slate-50">
+    <div className="dashboard-workspace min-h-screen bg-slate-50" dir={language === "ar" ? "rtl" : "ltr"}>
       <Seo title={user?.role === "employee" ? seoText(language, "Employee Dashboard", "لوحة الموظف") : seoTitle} description={seoDescription} noIndex />
       <Navbar />
-      <main className="mx-auto w-full max-w-[1800px] px-4 pt-6 pb-[calc(8rem+env(safe-area-inset-bottom))] sm:px-6 lg:px-8">
+      <main className="dashboard-main mx-auto w-full max-w-[1800px] px-4 py-6 sm:px-6 lg:px-8">
+        <div className="dashboard-layout">
+        <DashboardSidebar links={navigationLinks} title={seoTitle} subtitle={seoDescription} />
+        <section className="min-w-0">
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-2 text-xs text-slate-500"><LayoutDashboard className="h-4 w-4 shrink-0" /><span>{language === "ar" ? "لوحة التحكم" : "Dashboard"}</span>{activeSection && <><span aria-hidden="true">/</span><span className="font-semibold text-slate-800">{activeSection.label}</span></>}</div>
         </div>
         <div className="dashboard-content min-w-0"><StaffUnreadPanel/><Outlet /></div>
+        </section>
+        </div>
       </main>
-      <DashboardBottomNav links={navigationLinks} />
     </div>
   );
 };

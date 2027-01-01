@@ -68,6 +68,7 @@ export const DashboardSidebar = ({
               key={`${link.href}:${link.label}`}
               to={link.href}
               onClick={onNavigate}
+              aria-label={link.label}
               aria-current={active ? "page" : undefined}
               title={link.description || link.label}
               className={`block rounded-xl border px-3 py-2.5 pe-14 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${

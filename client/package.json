@@ -10,7 +10,7 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@fontsource/alexandria": "^6.0.2",
+    "@fontsource/noto-sans-arabic": "^6.0.1",
     "@hookform/resolvers": "^3.9.1",
     "@simplewebauthn/browser": "^14.0.0",
     "axios": "^1.7.9",

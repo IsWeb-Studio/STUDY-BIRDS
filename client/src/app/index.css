@@ -9,11 +9,7 @@
 
 body {
   margin: 0;
-  font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
-}
-
-html[dir="rtl"] body {
-  font-family: Tahoma, "Segoe UI", Arial, sans-serif;
+  font-family: "Noto Sans Arabic", Arial, sans-serif;
 }
 
 html[dir="rtl"] .container-shell {
@@ -123,6 +119,7 @@ textarea {
 .dashboard-workspace {
   --dashboard-radius: 1rem;
   --dashboard-shadow: 0 2px 8px rgb(15 23 42 / 0.035);
+  font-family: "Noto Sans Arabic", Arial, sans-serif;
 }
 
 .dashboard-workspace .panel {
@@ -132,6 +129,52 @@ textarea {
 
 .dashboard-content {
   container: dashboard / inline-size;
+  min-width: 0;
+}
+
+.dashboard-layout {
+  display: grid;
+  grid-template-columns: 17rem minmax(0, 1fr);
+  gap: 1.5rem;
+  align-items: start;
+}
+
+.dashboard-sidebar {
+  position: sticky;
+  top: 1rem;
+  height: calc(100vh - 2rem);
+  min-height: 24rem;
+  display: flex;
+  flex-direction: column;
+}
+
+.dashboard-sidebar nav {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.dashboard-main { min-width: 0; }
+
+@media (max-width: 900px) {
+  .dashboard-layout { grid-template-columns: 4.5rem minmax(0, 1fr); gap: 0.75rem; }
+  .dashboard-sidebar > div:first-child { display: none; }
+  .dashboard-sidebar > div:nth-child(2),
+  .dashboard-sidebar nav > div > p { display: none; }
+  .dashboard-sidebar nav { padding: 0.5rem; }
+  .dashboard-sidebar nav > div { margin-block: 0.25rem; }
+  .dashboard-sidebar nav a { padding: 0.75rem 0.5rem; }
+  .dashboard-sidebar nav a > div { justify-content: center; }
+  .dashboard-sidebar nav a > div > span,
+  .dashboard-sidebar nav a > div > svg:last-child,
+  .dashboard-sidebar nav button { display: none; }
+  .dashboard-sidebar nav a > div > svg:first-child { width: 1.25rem; height: 1.25rem; }
+}
+
+@media (max-width: 540px) {
+  .dashboard-layout { grid-template-columns: 3.5rem minmax(0, 1fr); gap: 0.5rem; }
+  .dashboard-sidebar nav { padding: 0.35rem; }
+  .dashboard-sidebar nav a { padding-inline: 0.25rem; }
 }
 
 .dashboard-content :where(h1) {
@@ -344,7 +387,7 @@ textarea {
 }
 
 .ticket-font {
-  font-family: "Alexandria", Tahoma, "Segoe UI", sans-serif;
+  font-family: "Noto Sans Arabic", Arial, sans-serif;
 }
 
 /* Dotted route line between "from" and "to". */
@@ -613,7 +656,7 @@ a.tile:focus-visible {
 .glass-shell { position: relative; z-index: 3; display: flex; align-items: center; min-height: calc(100svh - 5rem); padding-block: 2.5rem; pointer-events: none; }
 .glass-form { position: relative; width: 100%; max-width: 27rem; pointer-events: auto; transition: opacity 0.35s; }
 .glass-form::before { content: ""; position: absolute; inset: -4.5rem -6rem; z-index: -1; background: radial-gradient(closest-side, rgba(246, 241, 237, 0.88), rgba(246, 241, 237, 0.64) 55%, transparent); pointer-events: none; }
-.glass-form h1 { font: 700 clamp(2rem, 4vw, 2.9rem) / 1.35 Alexandria, Tahoma, sans-serif; text-wrap: balance; }
+.glass-form h1 { font: 700 clamp(2rem, 4vw, 2.9rem) / 1.35 "Noto Sans Arabic", Arial, sans-serif; text-wrap: balance; }
 .glass-form form, .glass-stack { position: relative; margin-top: 1.25rem; display: grid; gap: 1rem; }
 .glass-hint { margin-top: 0.6rem; font-size: 1rem; line-height: 1.7; }
 .glass-label { display: block; margin-bottom: 0.4rem; font-size: 1rem; font-weight: 600; }
@@ -629,7 +672,7 @@ html[dir="rtl"] .glass-input[type="email"] { text-align: right; }
 .glass-error { margin-top: 0.5rem; font-size: 1rem; font-weight: 600; color: #a3122d; }
 .glass-late .glass-error { animation: glass-late 0.3s 0.85s backwards; }
 @keyframes glass-late { from { opacity: 0; transform: translateY(-6px); } }
-.glass-button { display: inline-flex; width: 100%; min-height: 3.5rem; align-items: center; justify-content: center; border-radius: 1rem; background: #0a1931; padding-inline: 1.25rem; font: 600 1.1rem Alexandria, Tahoma, sans-serif; color: #fff; transition: background-color 0.2s; }
+.glass-button { display: inline-flex; width: 100%; min-height: 3.5rem; align-items: center; justify-content: center; border-radius: 1rem; background: #0a1931; padding-inline: 1.25rem; font: 600 1.1rem "Noto Sans Arabic", Arial, sans-serif; color: #fff; transition: background-color 0.2s; }
 .glass-button:hover { background: #142d5d; }
 .glass-button:disabled { opacity: 0.7; }
 .glass-link { font-size: 1rem; font-weight: 700; color: #0a1931; text-decoration: underline; text-underline-offset: 4px; }
@@ -641,10 +684,10 @@ html[dir="rtl"] .glass-input[type="email"] { text-align: right; }
 .glass-or::before, .glass-or::after { content: ""; height: 1px; flex: 1; background: rgba(10, 25, 49, 0.25); }
 .glass-code input { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: transparent; padding-inline: 1.3rem; font-size: 1.05rem; letter-spacing: 1rem; color: transparent; caret-color: transparent; outline: none; }
 .glass-code div { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 0.6rem; }
-.glass-code span { display: grid; height: 4rem; place-items: center; border: 1.5px solid #fff; border-radius: 1rem; background: rgba(255, 255, 255, 0.74); font: 600 1.6rem Alexandria, sans-serif; transition: border-color 0.2s, background-color 0.2s; }
+.glass-code span { display: grid; height: 4rem; place-items: center; border: 1.5px solid #fff; border-radius: 1rem; background: rgba(255, 255, 255, 0.74); font: 600 1.6rem "Noto Sans Arabic", Arial, sans-serif; transition: border-color 0.2s, background-color 0.2s; }
 .glass-code input:focus + div span[data-next] { border-color: #1a3a7a; background: rgba(255, 255, 255, 0.95); box-shadow: 0 0 0 3px rgba(26, 58, 122, 0.18); }
 .glass-code input[aria-invalid] + div span { border-color: #c81e3a; background: #fff1f3; }
-.glass-title { position: absolute; z-index: 4; inset: 11% 1.5rem auto; text-align: center; font: 700 clamp(2.1rem, 5.4vw, 4.4rem) / 1.35 Alexandria, Tahoma, sans-serif; color: #fff; text-shadow: 0 2px 26px rgba(10, 25, 49, 0.55); animation: glass-title 0.6s 0.15s backwards; pointer-events: none; }
+.glass-title { position: absolute; z-index: 4; inset: 11% 1.5rem auto; text-align: center; font: 700 clamp(2.1rem, 5.4vw, 4.4rem) / 1.35 "Noto Sans Arabic", Arial, sans-serif; color: #fff; text-shadow: 0 2px 26px rgba(10, 25, 49, 0.55); animation: glass-title 0.6s 0.15s backwards; pointer-events: none; }
 @keyframes glass-title { from { opacity: 0; transform: translateY(16px); } }
 .glass-scene-done .glass-form { opacity: 0; pointer-events: none; }
 @media (max-width: 699px) {
@@ -661,7 +704,7 @@ html[dir="rtl"] .glass-input[type="email"] { text-align: right; }
 /* ---------- Public pages ----------
    Everything here is scoped to .site (MainLayout), so the dashboards keep their own look. */
 .site { overflow-x: clip; color: #0a1931; }
-.site :is(h1, h2, h3, h4) { font-family: "Alexandria", Tahoma, "Segoe UI", sans-serif; color: inherit; text-wrap: balance; }
+.site :is(h1, h2, h3, h4) { font-family: "Noto Sans Arabic", Arial, sans-serif; color: inherit; text-wrap: balance; }
 .site .uppercase { text-transform: none; }
 .site [class*="tracking-["] { letter-spacing: 0; }
 .site .text-xs { font-size: 0.875rem; line-height: 1.5; }
@@ -679,7 +722,7 @@ html[dir="rtl"] .glass-input[type="email"] { text-align: right; }
 .site :is(input, select, textarea):not(.ticket-field, .glass-input, .glass-code input):focus-visible { border-color: #1a3a7a; box-shadow: 0 0 0 3px rgba(26, 58, 122, 0.18); }
 .site ::placeholder { color: #5b6b87; opacity: 1; }
 
-.button-ticket, .button-navy, .button-quiet { display: inline-flex; min-height: 2.9rem; align-items: center; justify-content: center; gap: 0.6rem; border-radius: 999px; padding: 0.5rem 1.4rem; font: 700 1rem / 1.4 Alexandria, Tahoma, sans-serif; text-align: center; transition: background-color 0.2s; }
+.button-ticket, .button-navy, .button-quiet { display: inline-flex; min-height: 2.9rem; align-items: center; justify-content: center; gap: 0.6rem; border-radius: 999px; padding: 0.5rem 1.4rem; font: 700 1rem / 1.4 "Noto Sans Arabic", Arial, sans-serif; text-align: center; transition: background-color 0.2s; }
 .button-ticket { background: #ff9d42; color: #0a1931; }
 .button-ticket:hover, a:hover > * > .button-ticket { background: #ffb36f; }
 .button-navy { background: #0a1931; color: #fff; }
@@ -746,5 +789,4 @@ main:has(.glass-scene) + .site-footer, main:has(> :last-child .sky-band:last-chi
 main:has(.sky-band:last-child) { padding-bottom: 0; }
 
 .assistant-corner { right: 1rem; bottom: 1rem; }
-body:has([data-dashboard-bottom-nav]) .assistant-corner { bottom: 6rem; }
 .glass-form [hidden] { display: none; }
