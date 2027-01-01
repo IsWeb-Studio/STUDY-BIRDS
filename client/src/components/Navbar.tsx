@@ -25,9 +25,9 @@ export const Navbar = () => {
     { href: "/universities", label: t("universities") },
     { href: "/destinations", label: t("destinations") },
     { href: "/services", label: t("servicesEyebrow") },
-    { href: "/blog", label: ar ? "محطة المعارض" : "Blog" },
   ];
   const moreLinks = [
+    { href: "/blog", label: ar ? "محطة المعارض" : "Blog" },
     { href: "/about", label: ar ? "من نحن" : "About Us" },
     { href: "/our-event", label: ar ? "فعاليتنا" : "Our Event" },
     { href: "/our-story", label: ar ? "قصتنا" : "Our Story" },
@@ -59,7 +59,7 @@ export const Navbar = () => {
 
   const solid = scrolled || open || SOLID_ROUTES.includes(pathname);
   const linkClass = ({ isActive }: { isActive: boolean }) =>
-    `whitespace-nowrap rounded-lg py-2 text-base font-semibold text-brand-900 underline-offset-8 decoration-2 decoration-[#e65c00] hover:underline ${isActive ? "underline" : ""}`;
+    `inline-flex min-h-10 items-center whitespace-nowrap rounded-xl border px-3 text-sm font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${isActive ? "border-accent bg-orange-50 text-brand-900" : "border-slate-200 bg-white/80 text-brand-900 hover:border-slate-300 hover:bg-white"}`;
 
   return (
     <header className={`sticky top-0 z-40 border-b transition-colors duration-200 ${solid ? "border-slate-200 bg-white" : "border-transparent bg-transparent"}`}>
@@ -72,7 +72,7 @@ export const Navbar = () => {
         <nav aria-label={ar ? "القائمة الرئيسية" : "Main"} className="hidden items-center gap-5 xl:flex 2xl:gap-7">
           {mainLinks.map((item) => <NavLink key={item.href} to={item.href} className={linkClass}>{item.label}</NavLink>)}
           <div ref={moreRef} className="relative">
-            <button type="button" aria-expanded={moreOpen} onClick={() => setMoreOpen((value) => !value)} className={`inline-flex items-center gap-1.5 ${linkClass({ isActive: moreLinks.some((item) => item.href === pathname) })}`}>
+            <button type="button" aria-expanded={moreOpen} onClick={() => setMoreOpen((value) => !value)} className={`gap-1.5 ${linkClass({ isActive: moreLinks.some((item) => item.href === pathname) })}`}>
               {ar ? "المزيد" : "More"}
               <ChevronDown className={`h-4 w-4 transition ${moreOpen ? "rotate-180" : ""}`} />
             </button>
