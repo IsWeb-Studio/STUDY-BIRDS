@@ -187,10 +187,13 @@ export const BoardingPass = ({
                   animate={{ rotateX: 0, opacity: 1 }}
                   exit={reduceMotion ? undefined : { rotateX: 88, opacity: 0 }}
                   transition={{ duration: 0.35, ease: "easeOut" }}
-                  style={{ transformOrigin: "center top", display: "block" }}
-                  className="whitespace-nowrap text-xl font-bold text-brand-900 sm:text-3xl"
+                  style={{ transformOrigin: "center top", display: "inline-flex" }}
+                  className="inline-flex items-center gap-1 whitespace-nowrap text-xl font-bold text-brand-900 sm:gap-2 sm:text-3xl"
                 >
                   {destinationLabel}
+                  {!selectedCountry ? (
+                    <ChevronDown aria-hidden="true" className="h-4 w-4 shrink-0 sm:h-5 sm:w-5" />
+                  ) : null}
                 </motion.span>
               </AnimatePresence>
               <span
