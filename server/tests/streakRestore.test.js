@@ -74,3 +74,19 @@ test('game streak restoration consumes the shared quota without changing story h
   assert.equal(+stats.lastStoryAt, +lastStoryAt);
   assert.equal(stats.total_points, 1200);
 });
+
+test('expired legacy streaks stop appearing as recoverable while their best stays in history', () => {
+  const now = Date.parse('2026-10-10T09:00:00Z');
+  const stats = {
+    streak_days: 12,
+    lastStoryAt: new Date(now - 61 * HOUR),
+    total_points: 2500,
+  };
+
+  const current = progress(stats, now, 'story');
+
+  assert.equal(current.streak_days, 0);
+  assert.equal(current.recoverableStreakDays, 0);
+  assert.equal(current.canRestoreStreak, false);
+  assert.equal(current.longestStreak, 12);
+});

@@ -11,6 +11,9 @@ test('stories: authorization, concurrent rewards, durable replay, seen, expiry a
   let server;
   const media = require('../src/utils/uploadToCloudinary');
   const originalUpload = media.uploadFileToCloudinary;
+  const storage = require('../src/config/cloudinary');
+  const originalEnsureCloudinaryConfigured = storage.ensureCloudinaryConfigured;
+  const originalDestroy = storage.cloudinary.uploader.destroy;
   try {
     process.env.CLOUDINARY_CLOUD_NAME = 'stories-test';
     let uploadedFolder;
@@ -18,13 +21,15 @@ test('stories: authorization, concurrent rewards, durable replay, seen, expiry a
       assert.equal(file.mimetype, 'image/png'); uploadedFolder = folder;
       return { url: `https://res.cloudinary.com/stories-test/image/upload/v123/${folder}/photo.png` };
     };
+    storage.ensureCloudinaryConfigured = () => {};
+    storage.cloudinary.uploader.destroy = async () => ({ result: 'ok' });
     await mongoose.connect(mongo.getUri());
     const User = require('../src/models/User');
     const { Story, StoryStats, StoryInteraction } = require('../src/models/Stories');
     const { Session } = require('../src/models/MobileWorkspace');
     const Friendship = require('../src/models/Friendship');
     await Promise.all([User.init(), Story.init(), StoryStats.init(), StoryInteraction.init(), Session.init(), Friendship.init()]);
-    const users = await User.create(Array.from({ length: 14 }, (_, i) => ({ name: `Story user ${i}`, email: `story${i}@example.test`, role: i === 12 ? 'parent' : i === 13 ? 'admin' : 'student' })));
+    const users = await User.create(Array.from({ length: 15 }, (_, i) => ({ name: `Story user ${i}`, email: `story${i}@example.test`, role: i === 12 ? 'parent' : i === 13 ? 'admin' : 'student' })));
     const friends = [];
     for (let a = 0; a < 12; a++) for (let b = a + 1; b < 12; b++) friends.push({ _id: Friendship.pair(users[a]._id, users[b]._id), requester: users[a]._id, recipient: users[b]._id, status: 'accepted' });
     await Friendship.insertMany(friends);
@@ -45,6 +50,46 @@ test('stories: authorization, concurrent rewards, durable replay, seen, expiry a
     assert.equal((await call('POST', '', 0, { text: 'bad' })).status, 400);
     assert.equal((await call('POST', '', 0, { text: '', operationId: 'empty-test' })).status, 400);
     assert.equal((await call('POST', '', 0, { text: 'bad image', operationId: 'bad-image-test', imageUrl: 'https://example.com/photo.png' })).status, 400);
+
+    await StoryStats.create({
+      user: users[12]._id,
+      streak_days: 99,
+      lastStoryAt: new Date(Date.now() - 3 * 3600000),
+      gameStreakDays: 4,
+      lastGameAt: new Date(Date.now() - 2 * 3600000),
+    });
+    const existingGameStreak = await call('GET', '/streak/details?source=game', 12);
+    assert.equal(existingGameStreak.data.streak_days, 4, 'existing non-student accounts use their online-game streak');
+
+    await StoryStats.updateOne({ user: users[12]._id }, {
+      $set: { gameStreakDays: 9, lastGameAt: new Date(Date.now() - 40 * 3600000) },
+    });
+    const lapsedGameStreak = await call('GET', '/streak/details?source=game', 12);
+    assert.equal(lapsedGameStreak.data.streak_days, 0, 'a game streak older than 36 hours is no longer active');
+    assert.equal(lapsedGameStreak.data.recoverableStreakDays, 9, 'a lapsed old account keeps its one-day restore opportunity');
+    const restoredGameStreak = await call('POST', '/streak/restore?source=game', 12);
+    assert.equal(restoredGameStreak.status, 200, JSON.stringify(restoredGameStreak));
+    assert.equal(restoredGameStreak.data.streak_days, 9);
+
+    await StoryStats.collection.insertOne({
+      _id: new mongoose.Types.ObjectId(),
+      user: users[14]._id,
+      streak_days: 11,
+      lastStoryAt: new Date(Date.now() - 61 * 3600000),
+      lapsedStreakDays: 6,
+      lapsedAt: new Date(Date.now() - 25 * 3600000),
+      restoreMonth: '2026-12',
+      restoreCount: 2,
+    });
+    const normalizedLegacyStoryStreak = await call('GET', '/streak/details?source=story', 14);
+    assert.equal(normalizedLegacyStoryStreak.data.streak_days, 0, 'expired legacy story streak is removed from the active counter');
+    assert.equal(normalizedLegacyStoryStreak.data.recoverableStreakDays, 0, 'expired legacy restore window is not offered forever');
+    assert.equal(normalizedLegacyStoryStreak.data.longestStreak, 11, 'migration preserves the best streak');
+    const migratedStats = await StoryStats.findOne({ user: users[14]._id }).lean();
+    assert.equal(migratedStats.brokenStreakDays, 11);
+    assert.equal(migratedStats.streakRestoresUsed, 2);
+    assert.equal(migratedStats.lapsedStreakDays, undefined);
+
     const adminStory = await call('POST', '', 13, { text: 'Official update', audience: 'students', operationId: 'admin-story-points-01' });
     assert.equal(adminStory.status, 201, JSON.stringify(adminStory));
     assert.equal(adminStory.data.awarded, 100, 'the first community story of the day earns points');
@@ -157,11 +202,14 @@ test('stories: authorization, concurrent rewards, durable replay, seen, expiry a
     assert.equal((await call('POST', `/${photoId}/seen`, 9)).status, 404);
     assert.equal((await call('GET', `/updates?ids=${photoId}`, 9)).data.updates.length, 0);
     assert.ok((await Story.findById(photoId)).deletedAt);
-    assert.ok(await require('../src/models/MaintenanceJob').exists({ publicId: `story-images/${users[8]._id}/photo` }));
+    assert.equal(await require('../src/models/MaintenanceJob').exists({ publicId: `story-images/${users[8]._id}/photo` }), null,
+      'successful Cloudinary deletion does not need a maintenance job');
     assert.equal((await call('POST', '', 8, { operationId: 'photo-story-test', text: 'Replay' })).data.awarded, 0);
     assert.equal((await call('GET', '/progress', 8)).data.total_points, balance);
   } finally {
     media.uploadFileToCloudinary = originalUpload;
+    storage.ensureCloudinaryConfigured = originalEnsureCloudinaryConfigured;
+    storage.cloudinary.uploader.destroy = originalDestroy;
     if (server) await new Promise(resolve => server.close(resolve));
     await mongoose.disconnect(); await mongo.stop();
   }

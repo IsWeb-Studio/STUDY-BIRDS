@@ -8,12 +8,17 @@ const { Story, StoryStats, StoryInteraction } = require('../models/Stories');
 const rules = require('../utils/storyRules');
 const upload = require('../middleware/uploadMiddleware');
 const { uploadFileToCloudinary } = require('../utils/uploadToCloudinary');
-const { canReadStory } = require('../utils/storyAudience');
+const {
+  COMMUNITY_ROLES,
+  audienceFilter,
+  publicationAudienceFor,
+  canReadStory,
+} = require('../utils/storyAudience');
 const User = require('../models/User');
 const StoryVideo = require('../models/StoryVideo');
 const { blockedIds, isBlocked } = require('../utils/userBlocks');
 const { parseVideo, validateVideo, uploadStoryVideo } = require('../utils/storyVideoUpload');
-router.use(protect, authorize('student', 'parent', 'university', 'employee'));
+router.use(protect, authorize(...COMMUNITY_ROLES));
 router.use((req, res, next) => { res.set('Cache-Control', 'no-store'); next(); });
 router.use(rateLimit({ windowMs: 60000, limit: 120, keyGenerator: req => String(req.user._id), standardHeaders: 'draft-7', legacyHeaders: false }));
 const fail = (status, message) => { throw Object.assign(new Error(message), { statusCode: status }); };
@@ -30,26 +35,62 @@ const statsFor = (user, session) => StoryStats.findOneAndUpdate({ user }, { $set
 // Records a lapse once, conditionally, so it cannot overwrite a concurrent post
 // and cannot extend its own recovery window by being called repeatedly. The
 // pre-lapse streak is kept in lapsedStreakDays, which is what a restore returns.
-const settleLapse = (user) => StoryStats.findOneAndUpdate(
-  { user, lastStoryAt: { $lte: new Date(Date.now() - 36 * rules.HOUR) }, streak_days: { $gt: 0 } },
-  [{ $set: {
-    streak_days: 0,
-    lapsedStreakDays: '$streak_days',
-    longestStreak: { $max: ['$longestStreak', '$streak_days'] },
-    // The streak lapsed 36h after the last post, not whenever this ran.
-    lapsedAt: { $add: ['$lastStoryAt', 36 * rules.HOUR] },
-  } }],
-);
+const streakFieldsFor = (source) => source === 'game'
+  ? { days: 'gameStreakDays', broken: 'gameBrokenStreakDays', longest: 'gameLongestStreak', at: 'lastGameAt' }
+  : { days: 'streak_days', broken: 'brokenStreakDays', longest: 'longestStreak', at: 'lastStoryAt' };
+
+const streakSourceFor = (role) => role === 'student' ? 'story' : 'game';
+
+async function settleLapse(user, source) {
+  const fields = streakFieldsFor(source);
+  const now = new Date();
+  const dayCount = { $ifNull: [`$${fields.days}`, 0] };
+  const brokenCount = { $ifNull: [`$${fields.broken}`, 0] };
+  const timestamp = { $ifNull: [`$${fields.at}`, new Date(0)] };
+  const expired = {
+    $and: [
+      { $gt: [dayCount, 0] },
+      { $gte: [{ $subtract: [now, timestamp] }, 36 * rules.HOUR] },
+    ],
+  };
+  const legacyLapsedDays = source === 'story'
+    ? { $ifNull: ['$lapsedStreakDays', 0] }
+    : 0;
+
+  // Normalize old records lazily when an account opens its streak. Missing
+  // activity timestamps cannot prove an active streak, so keep the best as
+  // history and clear the live count instead of showing stale days forever.
+  await StoryStats.updateOne({ user }, [
+    { $set: {
+      [fields.days]: { $cond: [expired, 0, dayCount] },
+      [fields.broken]: { $max: [brokenCount, legacyLapsedDays, { $cond: [expired, dayCount, 0] }] },
+      [fields.longest]: { $max: [
+        { $ifNull: [`$${fields.longest}`, 0] },
+        dayCount,
+        brokenCount,
+        legacyLapsedDays,
+      ] },
+      streakRestoreMonth: { $ifNull: ['$streakRestoreMonth', '$restoreMonth'] },
+      streakRestoresUsed: { $max: [
+        { $ifNull: ['$streakRestoresUsed', 0] },
+        { $ifNull: ['$restoreCount', 0] },
+      ] },
+    } },
+    { $unset: ['lapsedAt', 'lapsedStreakDays', 'restoreMonth', 'restoreCount'] },
+  ]);
+}
 
 router.get('/progress', asyncHandler(async (req, res) => {
-  await settleLapse(req.user._id);
-  res.json(rules.progress(await StoryStats.findOne({ user: req.user._id }).lean() || {}));
+  const source = streakSourceFor(req.user.role);
+  await settleLapse(req.user._id, source);
+  res.json(rules.progress(await StoryStats.findOne({ user: req.user._id }).lean() || {}, Date.now(), source));
 }));
 
 // The client's streakDetails() reads this; it falls back to /progress on a 404.
 router.get('/streak/details', asyncHandler(async (req, res) => {
-  await settleLapse(req.user._id);
-  res.json(rules.progress(await StoryStats.findOne({ user: req.user._id }).lean() || {}));
+  const source = streakSourceFor(req.user.role);
+  await settleLapse(req.user._id, source);
+  res.json(rules.progress(await StoryStats.findOne({ user: req.user._id }).lean() || {}, Date.now(), source));
 }));
 
 // Spend one of the month's restores to bring a lapsed streak back. The cap, the
@@ -59,33 +100,34 @@ router.get('/streak/details', asyncHandler(async (req, res) => {
 // it safe even without one.
 router.post('/streak/restore', asyncHandler(async (req, res) => {
   const now = Date.now();
-  await settleLapse(req.user._id);
-
+  const source = streakSourceFor(req.user.role);
+  const fields = streakFieldsFor(source);
+  await settleLapse(req.user._id, source);
   const month = rules.monthKey(now);
-  const recoverableSince = new Date(now - rules.RECOVERY_WINDOW_MS);
+  const recoveryStart = new Date(now - 36 * rules.HOUR - rules.RECOVERY_WINDOW_MS);
+  const lapseAt = new Date(now - 36 * rules.HOUR);
   const restored = await StoryStats.findOneAndUpdate(
     {
       user: req.user._id,
-      // Something to restore, still inside the recovery window...
-      lapsedStreakDays: { $gt: 0 },
-      lapsedAt: { $gt: recoverableSince },
-      // ...no live streak to overwrite...
-      streak_days: { $lte: 0 },
-      // ...and allowance left this Istanbul month.
+      [fields.days]: { $lte: 0 },
+      [fields.broken]: { $gt: 0 },
+      [fields.at]: { $gt: recoveryStart, $lte: lapseAt },
       $or: [
-        { restoreMonth: { $ne: month } },
-        { restoreMonth: month, restoreCount: { $lt: rules.RESTORE_LIMIT } },
+        { streakRestoreMonth: { $ne: month } },
+        { streakRestoreMonth: month, streakRestoresUsed: { $lt: rules.RESTORE_LIMIT } },
       ],
     },
     [{ $set: {
-      streak_days: '$lapsedStreakDays',
-      longestStreak: { $max: ['$longestStreak', '$lapsedStreakDays'] },
-      // Keep the streak alive from now so it does not instantly re-lapse.
-      lastStoryAt: new Date(now),
-      restoreMonth: month,
-      restoreCount: { $cond: [{ $eq: ['$restoreMonth', month] }, { $add: ['$restoreCount', 1] }, 1] },
-      lapsedStreakDays: 0,
-      lapsedAt: null,
+      [fields.days]: `$${fields.broken}`,
+      [fields.longest]: { $max: [`$${fields.longest}`, `$${fields.broken}`] },
+      [fields.broken]: 0,
+      [fields.at]: new Date(now),
+      streakRestoreMonth: month,
+      streakRestoresUsed: { $cond: [
+        { $eq: ['$streakRestoreMonth', month] },
+        { $add: [{ $ifNull: ['$streakRestoresUsed', 0] }, 1] },
+        1,
+      ] },
     } }],
     { new: true },
   );
@@ -93,13 +135,13 @@ router.post('/streak/restore', asyncHandler(async (req, res) => {
   if (!restored) {
     // Fail closed, and say which precondition failed without leaking state.
     const stats = await StoryStats.findOne({ user: req.user._id }).lean() || {};
-    const state = rules.restoreState(stats, now);
+    const state = rules.restoreState(stats, now, source);
     if (state.streakRestoresRemaining <= 0) fail(409, 'استنفدت استعادات هذا الشهر');
     if (state.recoverableStreakDays <= 0) fail(409, 'لا يوجد تتابع قابل للاستعادة');
     fail(409, 'لا يمكن استعادة التتابع الآن');
   }
 
-  res.json(rules.progress(restored.toObject()));
+  res.json(rules.progress(restored.toObject(), now, source));
 }));
 router.put('/preferences', asyncHandler(async (req, res) => {
   const emoji = req.body?.scoreEmoji;
@@ -113,8 +155,13 @@ router.put('/preferences', asyncHandler(async (req, res) => {
 router.get('/updates', asyncHandler(async (req, res) => {
   const ids = typeof req.query.ids === 'string' ? [...new Set(req.query.ids.split(','))] : [];
   if (!ids.length || ids.length > 120 || ids.some(id => !/^[a-f0-9]{24}$/i.test(id))) fail(400, 'Invalid stories');
-  const stories = await Story.find({ _id: { $in: ids }, expiresAt: { $gt: new Date() }, author: { $nin: await blockedIds(req.user._id) } }).select('_id author loveCount')
-    .populate({ path: 'author', select: '_id', match: { isActive: true, role: { $in: ['student', 'parent', 'university', 'employee'] } } }).lean();
+  const stories = await Story.find({
+    _id: { $in: ids },
+    expiresAt: { $gt: new Date() },
+    author: { $nin: await blockedIds(req.user._id) },
+    ...audienceFilter(req.user),
+  }).select('_id author loveCount audience')
+    .populate({ path: 'author', select: '_id', match: { isActive: true, role: { $in: COMMUNITY_ROLES } } }).lean();
   const readable = stories.filter(s => s.author);
   const edges = await StoryInteraction.find({ story: { $in: readable.map(s => s._id) }, user: req.user._id }).select('story lovedAt seenAt').lean();
   const byId = new Map(edges.map(e => [String(e.story), e]));
@@ -125,7 +172,11 @@ router.get('/updates', asyncHandler(async (req, res) => {
   })) });
 }));
 router.get('/', asyncHandler(async (req, res) => {
-  const filter = { expiresAt: { $gt: new Date() }, author: { $nin: await blockedIds(req.user._id) } };
+  const filter = {
+    expiresAt: { $gt: new Date() },
+    author: { $nin: await blockedIds(req.user._id) },
+    ...audienceFilter(req.user),
+  };
   if (req.query.before) {
     if (!/^[a-f0-9]{24}$/i.test(req.query.before)) fail(400, 'Invalid cursor');
     filter._id = { $lt: new mongoose.Types.ObjectId(req.query.before) };
@@ -133,7 +184,7 @@ router.get('/', asyncHandler(async (req, res) => {
   const rows = await Story.aggregate([
     { $match: filter }, { $sort: { _id: -1 } },
     { $lookup: { from: User.collection.name, localField: 'author', foreignField: '_id',
-      pipeline: [{ $match: { isActive: true, role: { $in: ['student', 'parent', 'university', 'employee'] } } }, { $project: { name: 1, avatar: 1, role: 1 } }], as: 'author' } },
+      pipeline: [{ $match: { isActive: true, role: { $in: COMMUNITY_ROLES } } }, { $project: { name: 1, avatar: 1, role: 1 } }], as: 'author' } },
     { $unwind: '$author' }, { $limit: 61 },
   ]);
   const page = rows.slice(0, 60);
@@ -150,19 +201,21 @@ router.get('/', asyncHandler(async (req, res) => {
     author: { id: String(s.author._id), name: s.author.name, avatar: s.author.avatar || '', role: s.author.role, total_points: balances.get(String(s.author._id)) || 0 },
   })), nextCursor: rows.length > 60 ? String(page.at(-1)._id) : null });
 }));
-router.post('/image', rateLimit({ windowMs: 3600000, limit: 20, keyGenerator: req => String(req.user._id) }), upload.single('file'), asyncHandler(async (req, res) => {
+router.post('/image', authorize(...COMMUNITY_ROLES), rateLimit({ windowMs: 3600000, limit: 20, keyGenerator: req => String(req.user._id) }), upload.single('file'), asyncHandler(async (req, res) => {
   if (!req.file || !['image/jpeg', 'image/png', 'image/webp'].includes(req.file.mimetype)) fail(415, 'Unsupported file type');
   const media = await uploadFileToCloudinary(req.file, `story-images/${req.user._id}`);
   res.json({ imageUrl: media.url });
 }));
-router.post('/video', rateLimit({ windowMs: 3600000, limit: 10, keyGenerator: req => String(req.user._id) }), parseVideo, asyncHandler(async (req, res) => {
+router.post('/video', authorize(...COMMUNITY_ROLES), rateLimit({ windowMs: 3600000, limit: 10, keyGenerator: req => String(req.user._id) }), parseVideo, asyncHandler(async (req, res) => {
   validateVideo(req.file);
   const media = await uploadStoryVideo(req.file, req.user._id);
   await StoryVideo.create({ owner: req.user._id, url: media.videoUrl, duration: media.duration, expiresAt: new Date(Date.now() + 86400000) });
   res.json(media);
 }));
-router.post('/', rateLimit({ windowMs: 3600000, limit: 20, keyGenerator: req => String(req.user._id) }), asyncHandler(async (req, res) => {
+router.post('/', authorize(...COMMUNITY_ROLES), rateLimit({ windowMs: 3600000, limit: 20, keyGenerator: req => String(req.user._id) }), asyncHandler(async (req, res) => {
   const { text = '', imageUrl = '', videoUrl = '', operationId } = req.body || {};
+  const audience = publicationAudienceFor(req.user.role, req.body || {});
+  if (!audience) fail(400, 'Invalid story audience');
   if (typeof operationId !== 'string' || !/^[A-Za-z0-9-]{8,100}$/.test(operationId) || typeof text !== 'string' || text.length > 1000 || typeof imageUrl !== 'string' || typeof videoUrl !== 'string' || (imageUrl && videoUrl) || (!text.trim() && !imageUrl && !videoUrl)) fail(400, 'Invalid story');
   if (imageUrl) {
     // Only accept this student's own uploaded Cloudinary images, never arbitrary URLs.
@@ -172,15 +225,23 @@ router.post('/', rateLimit({ windowMs: 3600000, limit: 20, keyGenerator: req => 
   const result = await atomic(async session => {
     const now = Date.now();
     const existing = await Story.findOne({ author: req.user._id, operationId }).session(session);
-    if (existing) return { id: existing.id, progress: rules.progress(await statsFor(req.user._id, session), now), awarded: 0 };
+    if (existing) return {
+      id: existing.id,
+      progress: rules.progress(await statsFor(req.user._id, session), now, streakSourceFor(req.user.role)),
+      awarded: 0,
+    };
     const video = videoUrl ? await StoryVideo.findOne({ owner: req.user._id, url: videoUrl, expiresAt: { $gt: new Date(now) } }).session(session) : null;
     if (videoUrl && !video) fail(400, 'Upload your own video first');
     const stats = await statsFor(req.user._id, session);
-    const awarded = req.user.role === 'student' ? rules.postReward(stats, now) : 0;
+    const awarded = rules.storyPostReward(stats, now, req.user.role);
     await stats.save({ session });
     const [story] = await Story.create([{ author: req.user._id, operationId, text: text.trim(), imageUrl, videoUrl,
-      videoDuration: video?.duration || 0, expiresAt: new Date(now + 24 * rules.HOUR) }], { session });
-    return { id: story.id, progress: rules.progress(stats, now), awarded };
+      videoDuration: video?.duration || 0, audience, expiresAt: new Date(now + 24 * rules.HOUR) }], { session });
+    return {
+      id: story.id,
+      progress: rules.progress(stats, now, streakSourceFor(req.user.role)),
+      awarded,
+    };
   });
   res.status(201).json(result);
 }));
@@ -241,8 +302,8 @@ router.delete('/:id', asyncHandler(async (req, res) => {
 }));
 
 router.post('/:id/seen', asyncHandler(async (req, res) => {
-  const story = await Story.findOne({ _id: req.params.id, expiresAt: { $gt: new Date() } }).select('author').lean();
-  if (!story || !await canReadStory(req.user._id, story.author)) fail(404, 'Story unavailable');
+  const story = await Story.findOne({ _id: req.params.id, expiresAt: { $gt: new Date() } }).select('author audience').lean();
+  if (!story || !await canReadStory(req.user, story)) fail(404, 'Story unavailable');
   const filter = { story: req.params.id, user: req.user._id };
   const update = { $set: { seenAt: new Date() } };
   try { await StoryInteraction.updateOne(filter, update, { upsert: true }); }
@@ -258,7 +319,7 @@ router.post('/:id/love', asyncHandler(async (req, res) => {
     const now = Date.now();
     const story = await Story.findOne({ _id: req.params.id, expiresAt: { $gt: new Date(now) } }).session(session);
     if (!story) fail(404, 'Story expired');
-    if (!await canReadStory(req.user._id, story.author, session)) fail(404, 'Story unavailable');
+    if (!await canReadStory(req.user, story, session)) fail(404, 'Story unavailable');
     const selfLove = String(story.author) === String(req.user._id);
     const edge = await StoryInteraction.findOneAndUpdate({ story: story._id, user: req.user._id }, { $setOnInsert: { story: story._id, user: req.user._id } }, { upsert: true, new: true, session });
     const giver = await statsFor(req.user._id, session);

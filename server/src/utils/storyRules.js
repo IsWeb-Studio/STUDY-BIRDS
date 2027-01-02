@@ -8,6 +8,8 @@ const monthKey = now => {
   return `${parts.find(p => p.type === 'year').value}-${parts.find(p => p.type === 'month').value}`;
 };
 const RESTORES_PER_MONTH = 3;
+const RESTORE_LIMIT = RESTORES_PER_MONTH;
+const RECOVERY_WINDOW_MS = 24 * HOUR;
 let cachedMonth, cachedReset;
 function monthResetsAt(now) {
   const key = monthKey(now);
@@ -51,24 +53,38 @@ function progress(stats = {}, now = Date.now(), source = 'story') {
   const age = stats[fields.at] ? now - new Date(stats[fields.at]).getTime() : Infinity;
   const streak = age >= 36 * HOUR ? 0 : (stats[fields.days] || 0);
   const points = stats.total_points || 0;
-  const used = stats.streakRestoreMonth === monthKey(now) ? stats.streakRestoresUsed || 0 : 0;
-  const restoreDays = streak ? 0 : (stats[fields.days] || stats[fields.broken] || 0);
-  const expiration = stats[fields.at] ? +new Date(stats[fields.at]) + 36 * HOUR : null;
-  const recoveryEnd = expiration == null ? null : expiration + 24 * HOUR;
+  const restoreMonth = stats.streakRestoreMonth || stats.restoreMonth;
+  const restoresUsed = Math.max(stats.streakRestoresUsed || 0, stats.restoreCount || 0);
+  const used = restoreMonth === monthKey(now) ? restoresUsed : 0;
+  const legacyLapsedDays = source === 'story' ? stats.lapsedStreakDays || 0 : 0;
+  const restoreCandidate = Math.max(
+    stats[fields.days] || 0,
+    stats[fields.broken] || 0,
+    legacyLapsedDays,
+  );
+  const restoreDays = streak ? 0 : restoreCandidate;
+  const lastActivityAt = stats[fields.at];
+  const expiration = lastActivityAt
+    ? +new Date(lastActivityAt) + 36 * HOUR
+    : source === 'story' && stats.lapsedAt
+        ? +new Date(stats.lapsedAt)
+        : null;
+  const recoveryEnd = expiration == null ? null : expiration + RECOVERY_WINDOW_MS;
   const windowOpen = !streak && restoreDays > 0 && recoveryEnd != null && now >= expiration && now < recoveryEnd;
   return {
     total_points: points, streak_days: streak,
-    streakRestoreLimit: RESTORES_PER_MONTH,
+    streakSource: source,
+    streakRestoreLimit: RESTORE_LIMIT,
     streakRestoresRemaining: Math.max(0, RESTORES_PER_MONTH - used),
-    recoverableStreakDays: restoreDays,
+    recoverableStreakDays: windowOpen ? restoreDays : 0,
     canRestoreStreak: windowOpen && used < RESTORES_PER_MONTH,
-    streakState: streak > 0 ? (age >= 24 * HOUR ? 'at_risk' : 'active') : windowOpen ? 'recoverable' : restoreDays > 0 ? 'expired' : 'empty',
+    streakState: streak > 0 ? (age >= 24 * HOUR ? 'at_risk' : 'active') : windowOpen ? 'recoverable' : restoreCandidate > 0 ? 'expired' : 'empty',
     serverNow: new Date(now), serverDay: dayKey(now),
     expiresAt: expiration == null ? null : new Date(expiration),
     recoveryExpiresAt: recoveryEnd == null ? null : new Date(recoveryEnd),
     restoreWindowOpen: windowOpen,
     monthResetsAt: monthResetsAt(now),
-    longestStreak: Math.max(stats[fields.longest] || 0, stats[fields.days] || 0, stats[fields.broken] || 0),
+    longestStreak: Math.max(stats[fields.longest] || 0, stats[fields.days] || 0, stats[fields.broken] || 0, legacyLapsedDays),
     activityCalendar: calendar(stats, now, fields),
     scoreEmoji: SCORE_EMOJIS.includes(stats.scoreEmoji) ? stats.scoreEmoji : '🔥',
     ringTier: points >= 100000 ? 'elite' : points >= 10000 ? 'orange' : 'basic',
@@ -77,7 +93,9 @@ function progress(stats = {}, now = Date.now(), source = 'story') {
     state: streak === 0 ? 'inactive' : age >= 24 * HOUR ? 'ice_cold' : 'active',
     freezesAt: streak ? new Date(+new Date(stats[fields.at]) + 24 * HOUR) : null,
     resetsAt: streak ? new Date(+new Date(stats[fields.at]) + 36 * HOUR) : null,
-    postedToday: source === 'story' ? stats[fields.day] === dayKey(now) : stats.lastStoryPointDay === dayKey(now),
+    postedToday: source === 'story'
+      ? stats[fields.day] === dayKey(now)
+      : stats.lastStoryPointDay === dayKey(now),
     dailyLoveCount: stats.dailyLoveDay === dayKey(now) ? stats.dailyLoveCount || 0 : 0,
     ringUnlocked: points >= 10000, ringTarget: 10000, timeZone: TIME_ZONE,
   };
@@ -139,4 +157,19 @@ function restoreStreak(stats, now, source = 'story') {
   if (source === 'game') stats[fields.day] = dayKey(now);
   return progress(stats, now, source);
 }
-module.exports = { HOUR, TIME_ZONE, SCORE_EMOJIS, dayKey, monthKey, progress, postReward, storyReward, storyPostReward, loveReward, restoreStreak };
+module.exports = {
+  HOUR,
+  TIME_ZONE,
+  SCORE_EMOJIS,
+  RESTORE_LIMIT,
+  RECOVERY_WINDOW_MS,
+  dayKey,
+  monthKey,
+  progress,
+  restoreState: progress,
+  postReward,
+  storyReward,
+  storyPostReward,
+  loveReward,
+  restoreStreak,
+};
